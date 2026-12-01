@@ -801,7 +801,7 @@ function sectionMood(S,r){
   // bloque de trabajo: intensidad según la mezcla de patrones
   const n=S.slots.length||1; let hi=0, iso=0, lado=0;
   S.slots.forEach(s=>{ const rs=resolve(s); if(rs.pat==="pulsos"||rs.pat==="reps")hi++; else if(rs.pat==="iso")iso++; if(rs.lado)lado++; });
-  if(r.metodo==="fuerza") return {lo:88, hi:104, en:"groove con pegada, constante para levantar en series"};
+  if(r.metodo==="fuerza") return {lo:88, hi:104, e:4, en:"groove con pegada, constante para levantar en series"};   // BPM bajo pero energía alta: nada de baladas para levantar
   if(iso/n>0.4)  return {lo:100,hi:113,en:"marcado y sostenido, aguanta los isométricos"};
   if(hi/n>0.6)   return {lo:116,hi:127,en:"alto y bailable, empuja cada pulso"};
   return {lo:110,hi:121,en:"ritmo medio-alto y constante"};

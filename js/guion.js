@@ -29,7 +29,7 @@ function musElegirSet(rank,target){
   const dfs=(i,sel,sum,sc)=>{
     if(sel.length){ const v=sc*0.5-Math.abs(sum-target)/6; if(v>bv){ bv=v; best=sel.slice(); } }
     if(sel.length>=maxN) return;
-    for(let j=i;j<cand.length;j++){ const d=cand[j].t.dur; if(sum+d>target+150) continue; sel.push(cand[j]); dfs(j+1,sel,sum+d,sc+cand[j].s); sel.pop(); }
+    for(let j=i;j<cand.length;j++){ const d=cand[j].t.dur; if(sum+d>target+150) continue; if(sel.some(x=>x.t.artist===cand[j].t.artist)) continue; /* el mismo artista no se repite dentro de un bloque */ sel.push(cand[j]); dfs(j+1,sel,sum+d,sc+cand[j].s); sel.pop(); }
   };
   dfs(0,[],0,0);
   return (best||[cand[0]]).map(x=>x.t);

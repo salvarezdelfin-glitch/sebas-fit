@@ -2,11 +2,11 @@
 /* ============================================================
    MAIN · Sebas Fit — navegación, ajustes, acceso y arranque
    ============================================================ */
-const NAV_TODO=[["clases","Clases",["hoy"],"hoy"],["rutinas","Rutinas",["inicio","planner","armar","formato","playlists","guardadas"],"inicio"],
+const NAV_TODO=[["clases","Clases",["hoy"],"hoy"],["rutinas","Rutinas",["inicio","hyrox","planner","armar","formato","playlists","guardadas"],"inicio"],
   ["clientes","Clientes",["clientes","cliente","gym","plantilla","cotizador"],"clientes"],["finanzas","Finanzas",["finanzas"],"finanzas"],["yo","Yo",["yo"],"yo"],["ajustes","Ajustes",["ajustes"],"ajustes"]];
 const SOLO_FIN=window.APP_MODE==="finanzas";   // /finanzas/ = la misma app, abierta solo en Finanzas (se instala aparte como "Bolsillo")
 const NAV=SOLO_FIN?NAV_TODO.filter(n=>n[0]==="finanzas"||n[0]==="ajustes"):NAV_TODO;
-const SUBNAV_RUT=[["inicio","Generar"],["armar","Armar"],["formato","🎤 Dictar"],["planner","Rutina"],["playlists","Playlists"],["guardadas","Biblioteca"]];
+const SUBNAV_RUT=[["inicio","Generar"],["hyrox","HYROX"],["armar","Armar"],["formato","🎤 Dictar"],["planner","Rutina"],["playlists","Playlists"],["guardadas","Biblioteca"]];
 
 /* ---------- utilidades de interfaz ---------- */
 function copyText(txt,msg){
@@ -50,7 +50,7 @@ function renderNav(){
   nav.innerHTML=NAV.map(([k,l,screens,go])=>`<button data-action="go" data-screen="${go}" class="${screens.includes(state.screen)?"on":""}">${l}</button>`).join("");
 }
 function subnavHtml(){
-  if(!["inicio","planner","armar","formato","playlists","guardadas"].includes(state.screen)) return "";
+  if(!["inicio","hyrox","planner","armar","formato","playlists","guardadas"].includes(state.screen)) return "";
   return `<div class="wrap subnav"><div class="tabs">${SUBNAV_RUT.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="${state.screen===k?"on":""}" ${k==="planner"&&!state.routine?"disabled":""}>${l}</button>`).join("")}</div></div>`;
 }
 function render(){
@@ -59,6 +59,7 @@ function render(){
   if(s==="hoy") h=installHint()+viewClases();
   else if(s==="inicio") h=subnavHtml()+viewInicio();
   else if(s==="planner") h=subnavHtml()+(state.routine?viewPlanner():viewInicio());
+  else if(s==="hyrox") h=subnavHtml()+viewHyrox();
   else if(s==="armar") h=subnavHtml()+viewArmar();
   else if(s==="formato") h=subnavHtml()+viewFormato();
   else if(s==="playlists") h=subnavHtml()+viewPlaylists();
@@ -124,6 +125,7 @@ const Mods={
     if(a.startsWith("mu-")) return musClick(a,t);
     if(a.startsWith("yo-")) return yoClick(a,t);
     if(a.startsWith("fi-")) return fiClick(a,t);
+    if(a.startsWith("hx-")) return hxClick(a,t);
     if(a.startsWith("aj-")){ ajClick(a,t); return true; }
     if(a==="go-cot"){ COTUI.draft=cotDraftNuevo(t.dataset.id||null); COTUI.tab="nueva"; state.screen="cotizador"; render(); window.scrollTo(0,0); return true; }
     if(a==="asignar-clase"){ if(!state.routine) return true; state.modal={type:"asignar"}; renderOverlay(); return true; }

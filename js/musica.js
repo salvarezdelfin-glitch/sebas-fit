@@ -8,7 +8,7 @@
      en tu cuenta (opcional, se conecta una sola vez).
    ============================================================ */
 /* artista|canción|bpm|energía(1-5)|estilo|duración en seg (opcional)
-   estilo: r reggaetón/urbano · p pop y dance · h hip-hop · l latino pop · e electrónica · c relajación */
+   estilo: r reggaetón/urbano · p pop y dance · h hip-hop · l latino pop · e electrónica · k rock y gimnasio · c relajación */
 const MUS_RAW=`
 Bad Bunny|Safaera|98|4|r|295
 Bad Bunny|Yonaguni|90|3|r
@@ -180,6 +180,62 @@ Jack Johnson|Better Together|78|1|c|207
 Coldplay|The Scientist|73|1|c|309
 Hans Zimmer|Time|60|1|c|275
 Sade|By Your Side|90|1|c|254
+Survivor|Eye of the Tiger|109|4|k
+Queen|Don't Stop Me Now|156|5|k
+Queen|Another One Bites the Dust|110|4|k
+AC/DC|Thunderstruck|134|5|k
+AC/DC|Back in Black|94|4|k
+AC/DC|Highway to Hell|116|5|k
+The Killers|Mr. Brightside|148|5|k
+The White Stripes|Seven Nation Army|124|4|k
+Imagine Dragons|Believer|125|5|k
+Imagine Dragons|Thunder|168|4|k
+Imagine Dragons|Radioactive|137|4|k
+Imagine Dragons|Enemy|154|5|k
+Linkin Park|Numb|110|4|k
+Linkin Park|Faint|135|5|k
+Linkin Park|Bleed It Out|140|5|k
+Linkin Park|In the End|105|4|k
+Foo Fighters|The Pretender|173|5|k
+Foo Fighters|Everlong|158|5|k
+Fall Out Boy|The Phoenix|138|5|k
+Muse|Uprising|128|4|k
+The Offspring|The Kids Aren't Alright|100|5|k
+Bon Jovi|It's My Life|120|5|k
+Europe|The Final Countdown|118|5|k
+Joan Jett & The Blackhearts|I Love Rock 'n' Roll|94|4|k
+Billy Idol|Rebel Yell|168|5|k
+Kanye West|POWER|77|4|h
+Macklemore & Ryan Lewis|Can't Hold Us|146|5|h
+Kendrick Lamar|HUMBLE.|150|5|h
+Travis Scott|SICKO MODE|155|5|h
+DJ Snake & Lil Jon|Turn Down for What|100|5|h
+DMX|X Gon' Give It to Ya|102|5|h
+Run-DMC|It's Tricky|136|5|h
+House of Pain|Jump Around|107|5|h
+The Prodigy|Firestarter|141|5|e
+The Prodigy|Breathe|129|5|e
+Calvin Harris|Summer|128|5|e
+Calvin Harris|Outside|128|5|e
+Calvin Harris|Blame|128|5|e
+Dimitri Vegas & Like Mike|Tremor|128|5|e
+DVBBS & Borgeous|Tsunami|128|5|e
+Swedish House Mafia|Greyhound|128|5|e
+Swedish House Mafia|Save the World|128|4|e
+Alesso|Heroes (We Could Be)|126|4|e
+Tiësto|Red Lights|124|5|e
+Tiësto|The Business|120|4|e
+Hardwell|Spaceman|128|5|e
+Skrillex|Bangarang|110|5|e
+Major Lazer|Lean On|98|4|e
+The Chainsmokers|Don't Let Me Down|160|4|e
+Martin Garrix|Scared to Be Lonely|138|4|e
+Kygo|Firestone|114|3|e
+Robin Schulz|Sugar|123|4|e
+Lady Gaga|Bad Romance|119|5|p
+Sia|Unstoppable|174|4|p
+Kelly Clarkson|Stronger (What Doesn't Kill You)|116|5|p
+Harry Styles|As It Was|174|4|p
 `;
 const MUS_CAT=MUS_RAW.trim().split("\n").map((l,i)=>{ const p=l.split("|"); return {id:"m"+i,artist:p[0],title:p[1],bpm:+p[2],e:+p[3],tag:p[4],dur:+p[5]||205,cat:1}; });
 /* duración real y enlace exacto de canciones ya verificadas en Spotify: [índice en el catálogo, id de la pista, ms] */
@@ -189,7 +245,7 @@ MUS_SPOT.forEach(([i,id,ms])=>{ const t=MUS_CAT[i]; if(t){ t.dur=Math.round(ms/1
 /* duraciones aprendidas al crear playlists en tu Spotify (se guardan en tu bóveda) */
 function musAplicarDur(){ const d=(Vault.data&&Vault.data.sf&&Vault.data.sf.musdur)||{}; MUS_CAT.forEach(t=>{ const x=d[t.id]; if(x){ if(x.ms>60000) t.dur=Math.round(x.ms/1000); if(x.id) t.url="https://open.spotify.com/track/"+x.id; } }); }
 const MUS_ESTILOS={mix:{nom:"Mi mezcla",desc:"Tus artistas + lo que mejor calza",w:{}},r:{nom:"Reggaetón y urbano",desc:"Perreo, dembow, trap latino",w:{r:3,l:1}},
-  p:{nom:"Pop y dance",desc:"Pop, electrónica, clásicos",w:{p:3,e:2}},h:{nom:"Hip-hop",desc:"Rap y hip-hop de gimnasio",w:{h:3,r:1}},sorp:{nom:"Sorpréndeme",desc:"Mezcla amplia, sin tus favoritos",w:{p:1,r:1,h:1,e:1,l:1}}};
+  p:{nom:"Pop y dance",desc:"Pop, electrónica, clásicos",w:{p:3,e:2}},h:{nom:"Hip-hop",desc:"Rap y hip-hop de gimnasio",w:{h:3,r:1}},k:{nom:"Rock y gimnasio",desc:"Rock, electrónica y rap con pegada",w:{k:3,e:2,h:1}},sorp:{nom:"Sorpréndeme",desc:"Mezcla amplia, sin tus favoritos",w:{p:1,r:1,h:1,e:1,l:1,k:1}}};
 function musTier(lo,hi){ const m=(lo+hi)/2; return m<85?1:m<100?2:m<112?3:m<126?4:5; }
 function musFmt(sec){ return Math.floor(sec/60)+":"+String(Math.round(sec%60)).padStart(2,"0"); }
 function musSearchUrl(t){ return "https://open.spotify.com/search/"+encodeURIComponent(t.artist+" "+t.title); }
@@ -200,10 +256,10 @@ function musGusto(artist){ const a=artist.toLowerCase(); return (state.gustos||[
 function musScore(t,mood,estilo,usados,recent){
   const lo=mood.lo, hi=mood.hi, d=t.bpm>=lo&&t.bpm<=hi?0:Math.min(Math.abs(t.bpm-lo),Math.abs(t.bpm-hi));
   if(d>16) return -99;
-  const tier=musTier(lo,hi); let s=6-d*0.3-Math.abs(t.e-tier)*0.9;
+  const tier=mood.e||musTier(lo,hi); let s=6-d*0.3-Math.abs(t.e-tier)*0.9;
   if(mood.cierre){ if(t.tag!=="c"&&!t.usr) return -99; s+=2; } else if(t.tag==="c") return -99;
   const E=MUS_ESTILOS[estilo]||MUS_ESTILOS.mix;
-  if(estilo!=="sorp"&&(musGusto(t.artist)||t.usr)) s+=t.usr?3:2; else if(estilo==="sorp"&&musGusto(t.artist)) s-=1.5;
+  if(estilo!=="sorp"&&(musGusto(t.artist)||t.usr)) s+=t.usr?3:(estilo==="mix"?2:0.8); /* si eliges un estilo, el estilo manda; tus artistas pesan menos */ else if(estilo==="sorp"&&musGusto(t.artist)) s-=1.5;
   s+=(E.w[t.tag]||0)*0.9;
   if(usados.has(t.id)) return -99;
   s-=(recent[t.id]||0)*1.6;
@@ -213,12 +269,13 @@ function musArmar(r,estilo){
   estilo=estilo||"mix";
   const pool=musUsuario().concat(MUS_CAT), usados=new Set(), recent=(state.historia&&state.historia.musica)||{};
   const G=claseGuion(r); let fin=0;   // fin = hasta dónde llegan las canciones ya elegidas
+  const porArtista={};   // variedad: máximo 2 canciones por artista en toda la clase
   const bloques=r.sections.map((S,bi)=>{
     const mood=Object.assign({},sectionMood(S,r)), need=G.bloques[bi].t1-fin;
     if(S.kind==="cool") mood.cierre=true;
     if(S.bk==="cierre") mood.cierre=true;
-    const rank=pool.map(t=>({t,s:musScore(t,mood,estilo,usados,recent)})).filter(x=>x.s>-50).sort((a,b)=>b.s-a.s);
-    const tracks=musElegirSet(rank,mood.cierre?Math.max(need,150):need); tracks.forEach(t=>{ usados.add(t.id); fin+=t.dur; });
+    const rank=pool.map(t=>({t,s:musScore(t,mood,estilo,usados,recent)-(porArtista[t.artist]||0)*2.5})).filter(x=>x.s>-50&&(porArtista[x.t.artist]||0)<2).sort((a,b)=>b.s-a.s);
+    const tracks=musElegirSet(rank,mood.cierre?Math.max(need,150):need); tracks.forEach(t=>{ usados.add(t.id); fin+=t.dur; porArtista[t.artist]=(porArtista[t.artist]||0)+1; });
     if(!mood.cierre&&S.kind!=="finisher") tracks.sort((a,b)=>a.bpm-b.bpm);   // dentro del bloque, de menos a más
     return {secId:S.id,nom:S.nom.replace(/^Bloque \d+ · /,""),lo:mood.lo,hi:mood.hi,en:mood.en,seg:Math.round(G.bloques[bi].dur),tracks:tracks.map(t=>Object.assign({},t))};
   });
