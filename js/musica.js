@@ -236,6 +236,19 @@ Lady Gaga|Bad Romance|119|5|p
 Sia|Unstoppable|174|4|p
 Kelly Clarkson|Stronger (What Doesn't Kill You)|116|5|p
 Harry Styles|As It Was|174|4|p
+The Clash|Should I Stay or Should I Go|113|5|k|189
+Blur|Song 2|130|5|k|121
+Led Zeppelin|Immigrant Song|113|5|k|146
+Guns N' Roses|Welcome to the Jungle|123|5|k
+Guns N' Roses|Paradise City|100|5|k
+Guns N' Roses|Sweet Child O' Mine|125|4|k
+Journey|Don't Stop Believin'|119|4|k
+Kenny Loggins|Danger Zone|158|5|k
+Kenny Loggins|Footloose|174|5|k
+The Chemical Brothers|Hey Boy Hey Girl|128|5|e
+The Chemical Brothers|Block Rockin' Beats|111|5|e
+Britney Spears|Toxic|143|5|p
+Britney Spears|Circus|115|4|p
 `;
 const MUS_CAT=MUS_RAW.trim().split("\n").map((l,i)=>{ const p=l.split("|"); return {id:"m"+i,artist:p[0],title:p[1],bpm:+p[2],e:+p[3],tag:p[4],dur:+p[5]||205,cat:1}; });
 /* duración real y enlace exacto de canciones ya verificadas en Spotify: [índice en el catálogo, id de la pista, ms] */

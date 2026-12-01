@@ -393,6 +393,8 @@ function makeState(){
   iv:null, modal:null,
  };
  st.historia.ajuste = st.historia.ajuste || {};
+ // lo que más escuchas en tu Spotify (revisado el 1 dic 2026) se suma una sola vez a tus artistas favoritos
+ if(Vault.data&&!LS.get("sf_gustos_spot1",false)){ ["Dalex","Eminem","The Killers","AC/DC","Guns N' Roses","Rauw Alejandro","David Guetta","The Chemical Brothers","Macklemore & Ryan Lewis","Ozuna","Journey","Britney Spears"].forEach(a=>{ if(!st.gustos.some(g=>g.toLowerCase()===a.toLowerCase())) st.gustos.push(a); }); LS.set("sf_gustos",st.gustos); LS.set("sf_gustos_spot1",true); }
  return st;
 }
 let state = makeState();
