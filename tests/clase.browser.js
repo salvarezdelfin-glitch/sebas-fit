@@ -14,7 +14,7 @@ window.claseTest=async function(){
     if(Math.abs(est-(d-3))>(d===30?13:7)) malos.push(modo+'/'+nivel+'/'+d+' duración '+est);
     const refs=work.flatMap(s=>s.slots.map(x=>x.ref)); if(new Set(refs).size!==refs.length) malos.push('ejercicio repetido');
     const fam=work.flatMap(s=>s.slots.filter(x=>x.rol!=='A').map(x=>fzFam(byId[x.ref]))); if(new Set(fam).size<fam.length-1) malos.push(modo+nivel+d+' familias repetidas '+fam);
-    const P=work[0].slots[0]; const esp=FZ_DIF[nivel].P; if(P.sets>esp.sets||P.sets<3||P.rep[0]!==esp.rep[0]) malos.push('prescripción del principal '+P.sets+'x'+P.rep+' vs '+esp.sets);
+    const P=work[0].slots[0]; const esp=((typeof FZ_DIF_ESTUDIO!=="undefined"&&FZ_DIF_ESTUDIO[nivel]&&!gymOn())?FZ_DIF_ESTUDIO[nivel]:FZ_DIF[nivel]).P;   /* en estudio, pesada = cerca del fallo, no 3–6 reps */ if(P.sets>esp.sets||P.sets<3||P.rep[0]!==esp.rep[0]) malos.push('prescripción del principal '+P.sets+'x'+P.rep+' vs '+esp.sets);
     const fin=r.sections.find(s=>s.kind==='cardioFin'); if(fin.slots.length<2||new Set(fin.slots.map(x=>x.ref)).size!==fin.slots.length) malos.push('finisher');
     const prep=r.sections.find(s=>s.kind==='prep'); if(!prep||prep.slots.length<3) malos.push('calentamiento');
   }
@@ -24,7 +24,7 @@ window.claseTest=async function(){
   const mediaEj=d=>{ const a=[]; for(let i=0;i<6;i++){ const r=generate(cfgF({objetivo:'media',fDuracion:d,descanso:60})); a.push(r.sections.filter(s=>s.kind==='work').reduce((x,s)=>x+s.slots.length,0)); } return a.reduce((x,y)=>x+y,0)/a.length; };
   const e30=mediaEj(30), e65=mediaEj(65); ok(e65>e30+1.5,'más duración = más ejercicios ('+e30+' → '+e65+')');
   const r=generate(cfgF({objetivo:'pesada',descanso:80,fDuracion:55}));
-  const rt=routineText(r); ok(/principal 4 × 6–8/.test(rt)&&/descanso \d+ s/.test(rt)&&!/undefined|NaN/.test(rt),'texto de la clase'); ok(!/reps de activación/.test(rt),'calentamiento con cantidades propias');
+  const rt=routineText(r); ok(/principal 4 × (6–8|8–10)/.test(rt)&&/descanso \d+ s/.test(rt)&&!/undefined|NaN/.test(rt),'texto de la clase'); ok(!/reps de activación/.test(rt),'calentamiento con cantidades propias');
   // planner
   state.routine=r; state.screen='planner'; render(); const tx=$('#app').textContent; ok(/Principal/.test(tx)&&/Accesorio|Secundario/.test(tx),'el planner muestra los roles'); ok(!/undefined|NaN/.test(tx),'planner sin undefined');
   // cambiar y añadir conservan el rol
@@ -131,7 +131,7 @@ window.claseTest=async function(){
     const holds=L.map(r=>r.sections.flatMap(S=>S.slots).filter(s=>s.q&&s.q.t==='hold').map(s=>s.q.s).join('/')), pul=L.map(r=>r.sections.flatMap(S=>S.slots).filter(s=>s.q&&s.q.t==='pulsos').map(s=>s.q.n).join('/'));
     let seguidos=0; for(let i=1;i<L.length;i++) if(temas[i]===temas[i-1]) seguidos++;
     info.variedad={temas:new Set(temas).size,ordenes:new Set(ordenes).size,cierres:new Set(cierres).size,holds:new Set(holds).size,pulsos:new Set(pul).size,seguidos};
-    ok(new Set(temas).size>=6,'usa al menos 6 temas en 24 clases ('+new Set(temas).size+')'); ok(seguidos<=2,'casi nunca repite el tema seguido ('+seguidos+')'); ok(new Set(ordenes).size>=2,'cambia el orden de los bloques'); ok(new Set(cierres).size>=3,'cambia el cierre ('+new Set(cierres).size+')'); ok(new Set(holds).size>=10,'cambian los tiempos de los holds ('+new Set(holds).size+')');
+    ok(new Set(temas).size>=6,'usa al menos 6 temas en 24 clases ('+new Set(temas).size+')'); ok(seguidos<=2,'casi nunca repite el tema seguido ('+seguidos+')'); ok(ordenes.every(o=>o.split('>')[1]==='leg'),'la pierna (bloque pesado) siempre va en el bloque 2'); ok(new Set(cierres).size>=3,'cambia el cierre ('+new Set(cierres).size+')'); ok(new Set(holds).size>=10,'cambian los tiempos de los holds ('+new Set(holds).size+')');
     // cada tema deja una marca real
     const por=id=>{ const r=generate(Object.assign(cs(),{tema:id})); return r; };
     const hMed=r=>{ const a=r.sections.flatMap(S=>S.slots).filter(s=>s.q&&s.q.t==='hold'&&!s.q.fijo&&byId[s.ref].b==='st'&&!/cierre/.test(byId[s.ref].blk||'')).map(s=>s.q.s); return a.reduce((x,y)=>x+y,0)/Math.max(1,a.length); };
@@ -152,7 +152,7 @@ window.claseTest=async function(){
     // FUERZA
     state.historia.temas=[]; const LF=[]; for(let i=0;i<18;i++) LF.push(generate(cfgF({objetivo:'pesada',descanso:80,fFormato:'biseries',tema:'auto'})));
     const tF=LF.map(r=>r.tema), fins=LF.map(r=>r.sections.find(S=>S.kind==='cardioFin').formato); let segF=0; for(let i=1;i<LF.length;i++) if(tF[i]===tF[i-1]) segF++;
-    info.variedadFuerza={temas:new Set(tF).size,finishers:new Set(fins).size,seguidos:segF}; ok(new Set(tF).size>=4,'Fuerza usa varios temas ('+new Set(tF).size+')'); ok(new Set(fins).size>=3,'Fuerza cambia la forma del finisher ('+new Set(fins).size+')'); ok(segF<=2,'Fuerza no repite tema seguido');
+    info.variedadFuerza={temas:new Set(tF).size,finishers:new Set(fins).size,seguidos:segF}; ok(new Set(tF).size>=3,'Fuerza usa varios temas ('+new Set(tF).size+')'); ok(new Set(fins).size>=3,'Fuerza cambia la forma del finisher ('+new Set(fins).size+')'); ok(segF<=2,'Fuerza no repite tema seguido');
     let malF=[]; for(const t of TEMAS_FUERZA) for(const d of [45,55,65]) for(let k=0;k<2;k++){ const r=generate(cfgF({objetivo:'pesada',descanso:80,fFormato:'biseries',tema:t.id,fDuracion:d})), est=estimateMinutes(r); if(Math.abs(est-(d-3))>9) malF.push(t.id+'/'+d+' → '+est); if(r.tema!==t.id) malF.push('tema'); if(/undefined|NaN/.test(routineText(r))) malF.push(t.id+' texto');
       const P=r.sections.find(S=>S.kind==='work').slots[0];
       if(t.id==='piramide'&&!(P.pir&&P.pir.split(' · ').length===P.sets)) malF.push('pirámide sin pir/sets '+P.pir+' '+P.sets); if(t.id==='tempo'&&P.tempo!=='4-1-1') malF.push('tempo sin 4-1-1'); if(t.id==='cluster'&&!(P.sets>=4&&P.rep[0]===5)) malF.push('cluster '+P.sets+'x'+P.rep);

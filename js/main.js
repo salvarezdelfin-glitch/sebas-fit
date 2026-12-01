@@ -51,7 +51,10 @@ function renderNav(){
 }
 function subnavHtml(){
   if(!["inicio","hyrox","planner","armar","formato","playlists","guardadas"].includes(state.screen)) return "";
-  return `<div class="wrap subnav"><div class="tabs">${SUBNAV_RUT.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="${state.screen===k?"on":""}" ${k==="planner"&&!state.routine?"disabled":""}>${l}</button>`).join("")}</div></div>`;
+  /* Rutinas en 4 pestañas: Crear (generar, HYROX, armar, dictar) · Rutina · Música · Biblioteca */
+  const crear=[["inicio","Generar"],["hyrox","HYROX"],["armar","Armar"],["formato","🎤 Dictar"]], enCrear=crear.some(x=>x[0]===state.screen);
+  const top=[["inicio","Crear"],["planner","Rutina"],["playlists","Música"],["guardadas","Biblioteca"]];
+  return `<div class="wrap subnav"><div class="tabs">${top.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="${(k==="inicio"&&enCrear)||state.screen===k?"on":""}" ${k==="planner"&&!state.routine?"disabled":""}>${l}</button>`).join("")}</div>${enCrear?`<div class="hx-chips subnav-crear">${crear.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="chip-btn ${state.screen===k?"on":""}">${l}</button>`).join("")}</div>`:""}</div>`;
 }
 function render(){
   renderNav();

@@ -175,8 +175,8 @@ function fzComprimir(r,objSeg){
   const work=r.sections.filter(S=>S.kind==="work"), fin=r.sections.find(S=>S.kind==="cardioFin"), prep=r.sections.find(S=>S.kind==="prep");
   const pasos=[
     ()=>{ if(fin&&fin.protocolo.rondas>2){ fin.protocolo.rondas--; return true; } return false; },
-    ()=>{ let c=false; work.forEach(S=>S.slots.forEach(x=>{ const n=Math.max(30,Math.round(x.rest*0.8/5)*5); if(n<x.rest){ x.rest=n; c=true; } })); return c; },
-    ()=>{ let c=false; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="P"&&x.sets>3){ x.sets--; c=true; } })); return c; },
+    ()=>{ let c=false; const pesado=r.objetivo==="pesada"||r.objetivo==="muypesada"; work.forEach(S=>S.slots.forEach(x=>{ const piso=pesado&&x.rol==="P"?75:pesado&&x.rol==="S"?50:30, n=Math.max(piso,Math.round(x.rest*0.8/5)*5); if(n<x.rest){ x.rest=n; c=true; } })); return c; },   /* en clases pesadas el descanso del principal no se sacrifica */
+    ()=>{ let c=false; const min=FZ_TEMA&&FZ_TEMA.id==="cluster"?4:3; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="P"&&x.sets>min){ x.sets--; c=true; } })); return c; },   /* un 5×5 no se vuelve 3×5 por falta de tiempo */
     ()=>{ if(prep&&prep.slots.length>3){ prep.slots.pop(); return true; } if(fin&&fin.slots.length>2){ fin.slots.pop(); return true; } return false; },
     ()=>{ let c=false; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="S"&&x.sets>2){ x.sets--; c=true; } })); return c; },
     // último recurso: quitar el último ejercicio (o biserie) del bloque más largo, dejando al menos dos ejercicios

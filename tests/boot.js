@@ -24,3 +24,16 @@ window.bootTest=async function(opts){
   if(!opts.keep){ try{ localStorage.clear(); }catch(e){} }
   const r=await vaultUnlock(pw,false); enterApp(); return r;
 };
+
+/* Correr TODAS las pruebas de una vez (en la consola de la app abierta en el navegador):
+   await (await fetch('tests/boot.js')).text().then(eval); await correrTodo()          */
+window.correrTodo=async function(){
+  const load=src=>new Promise(r=>{ const s=document.createElement("script"); s.src=src+"?"+Date.now(); s.onload=r; s.onerror=r; document.head.appendChild(s); });
+  for(const f of ["privadas/clases.js","clase.browser.js","aprender.browser.js","armar.browser.js","ciclos.browser.js","clases2.browser.js","estudios.browser.js","yo.browser.js","pt3.browser.js","dictado.browser.js","hyrox.browser.js"]) await load("tests/"+f);
+  const out={};
+  for(const t of ["claseTest","aprTest","armTest","ciTest","cl2Test","esTest","rsTest","fqTest","yoTest","yoRutTest","pt3Test","dictTest","hxTest"]){
+    if(typeof window[t]!=="function"){ out[t]="no cargó"; continue; }
+    try{ await bootTest(); const r=await window[t](); out[t]=r&&r.fallas&&r.fallas.length?r.fallas:"✓"; }catch(e){ out[t]="ERROR "+e.message; }
+  }
+  console.table(out); return out;
+};

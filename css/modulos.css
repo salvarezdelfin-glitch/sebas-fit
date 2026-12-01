@@ -526,3 +526,10 @@ button,input,select,textarea,a{touch-action:manipulation}
 .hx-iv-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .hx-iv-acts .btn{min-height:48px;min-width:56px}
 @media (prefers-reduced-motion:reduce){.hx-iv{transition:none}}
+
+/* mejoras: peso del principal y clase de hoy */
+.mj-carga{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border:1px dashed var(--hairline,#555);border-radius:10px}
+.mj-carga .inp{width:76px;padding:6px 8px}
+.mj-hoy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:10px;border-radius:12px;background:var(--surface-2,rgba(255,255,255,.04))}
+
+.subnav-crear{margin-top:10px}

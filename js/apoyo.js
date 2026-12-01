@@ -36,5 +36,5 @@ function claseOpc(rs){
   if(eq==="mancuernas") return {f:"Menos peso o sin peso",d:"Más peso o tempo lento 3-1-1"};
   return {f:"Reduce el rango o el ritmo",d:"Añade carga o una pausa isométrica"};
 }
-const claseOpcHtml=rs=>{ const o=claseOpc(rs); return o?`<div class="cue opc">↓ ${esc(o.f)} &nbsp;·&nbsp; ↑ ${esc(o.d)}</div>`:""; };
+const claseOpcHtml=rs=>{ const o=claseOpc(rs); return (o?`<div class="cue opc">↓ ${esc(o.f)} &nbsp;·&nbsp; ↑ ${esc(o.d)}</div>`:"")+(typeof mjCargaHtml==="function"?mjCargaHtml(rs):""); };   /* + registro de peso del principal (mejoras.js) */
 const claseOpcIv=rs=>{ const o=claseOpc(rs); return o?`<div class="iv-opc"><span>↓ Fácil: ${esc(o.f)}</span><span>↑ Difícil: ${esc(o.d)}</span></div>`:""; };
