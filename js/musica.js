@@ -372,7 +372,7 @@ function musClick(a,t){
   if(a==="mu-crear-spotify"){ musCrearEnSpotify(r); return true; }
   if(a==="mu-spot-conectar"){ const crudo=(document.getElementById("mu-cid").value||"").trim(), hallado=crudo.match(/[0-9a-f]{32}/i), id=hallado?hallado[0].toLowerCase():crudo; if(!crudo){ toast("Pega tu Client ID"); return true; } if(!/^[0-9a-f]{32}$/i.test(id)){ toast("Eso no es el Client ID: búscalo en Settings de tu app en developer.spotify.com (32 letras y números, sin prefijo)"); return true; }
     (Vault.data.sf.spotify=Vault.data.sf.spotify||{}).clientId=id; touch(); musSpotAuth(); return true; }
-  if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; touch(); render(); toast("Spotify desconectado"); return true; }
+  if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; delete (Vault.data.sf.spotify||{}).refresh; touch(); render(); toast("Spotify desconectado"); return true; }
   return false;
 }
 
@@ -384,7 +384,7 @@ function musClick(a,t){
 const SPOT_SCOPES="playlist-modify-private playlist-modify-public";
 function musRedirect(){ return location.origin+location.pathname.replace(/index\.html$/,""); }   /* siempre la misma dirección registrada en Spotify */
 function musSpotEstado(){
-  const cid=((Vault.data&&Vault.data.sf.spotify)||{}).clientId||"", tok=musTok();
+  const sp=(Vault.data&&Vault.data.sf.spotify)||{}, cid=sp.clientId||"", tok=musTok()||!!sp.refresh;   /* con la llave guardada queda conectado en todos tus equipos */
   return {clientId:cid,conectado:!!tok,listo:!!cid&&!!tok};
 }
 function musTok(){ try{ const t=JSON.parse(lsGet("sbf_spot_tok")||"null"); return t&&t.exp>Date.now()+30000?t:null; }catch(e){ return null; } }
@@ -404,14 +404,22 @@ async function musSpotRetorno(){
   try{
     const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:musRedirect(),client_id:cid,code_verifier:p.ver})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error_description||j.error||"error");
-    lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); lsDel("sbf_spot_pkce");
+    musGuardarTok(j); lsDel("sbf_spot_pkce");
     toast("Spotify conectado ✔"); return true;
   }catch(e){ toast("Spotify: "+e.message); return false; }
 }
-async function spApi(path,opt){
-  const t=musTok(); if(!t) throw new Error("Vuelve a conectar Spotify");
+function musGuardarTok(j){ lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); if(j.refresh_token){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.refresh=j.refresh_token; touch(); } }
+/* renueva solo la sesión con la llave guardada (sincronizada y cifrada en tu bóveda): no hay que volver a conectar */
+async function musRenovar(){
+  const sp=(Vault.data&&Vault.data.sf.spotify)||{}; if(!sp.refresh||!sp.clientId) return null;
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"refresh_token",refresh_token:sp.refresh,client_id:sp.clientId})});
+  const j=await r.json().catch(()=>({})); if(!r.ok){ if(j.error==="invalid_grant"){ delete sp.refresh; touch(); } return null; }
+  musGuardarTok(j); return musTok();
+}
+async function spApi(path,opt,re){
+  const t=musTok()||await musRenovar(); if(!t) throw new Error("Vuelve a conectar Spotify");
   const r=await fetch("https://api.spotify.com/v1"+path,Object.assign({headers:{Authorization:"Bearer "+t.access,"Content-Type":"application/json"}},opt||{}));
-  if(r.status===401){ lsDel("sbf_spot_tok"); throw new Error("La sesión de Spotify venció, conéctala de nuevo"); }
+  if(r.status===401){ lsDel("sbf_spot_tok"); if(!re) return spApi(path,opt,true); throw new Error("La sesión de Spotify venció, conéctala de nuevo"); }
   const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){}
   if(!r.ok){ const err=new Error((j&&j.error&&j.error.message)||("Spotify "+r.status)); err.status=r.status; throw err; }
   return j;
