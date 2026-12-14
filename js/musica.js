@@ -382,7 +382,7 @@ function musClick(a,t){
    y se pega el Client ID en Ajustes una sola vez.
    ============================================================ */
 const SPOT_SCOPES="playlist-modify-private playlist-modify-public";
-function musRedirect(){ return location.origin+location.pathname; }
+function musRedirect(){ return location.origin+location.pathname.replace(/index\.html$/,""); }   /* siempre la misma dirección registrada en Spotify */
 function musSpotEstado(){
   const cid=((Vault.data&&Vault.data.sf.spotify)||{}).clientId||"", tok=musTok();
   return {clientId:cid,conectado:!!tok,listo:!!cid&&!!tok};
