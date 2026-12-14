@@ -445,8 +445,8 @@ async function musCrearEnSpotify(r){
     const pl=await spApi("/me/playlists",{method:"POST",body:JSON.stringify({name:nomPl,description:"Armada por Sebas Fit para tu clase",public:false})});
     for(let i=0;i<uris.length;i+=90){
       const body=JSON.stringify({uris:uris.slice(i,i+90)});
-      try{ await spApi("/playlists/"+pl.id+"/tracks",{method:"POST",body}); }
-      catch(e){ if(e.status===404||e.status===410) await spApi("/playlists/"+pl.id+"/items",{method:"POST",body}); else throw e; }
+      try{ await spApi("/playlists/"+pl.id+"/items",{method:"POST",body}); }   /* dirección nueva de Spotify (2026) */
+      catch(e){ if(e.status===403||e.status===404||e.status===410) await spApi("/playlists/"+pl.id+"/tracks",{method:"POST",body}); else throw e; }
     }
     const url=(pl.external_urls&&pl.external_urls.spotify)||("https://open.spotify.com/playlist/"+pl.id);
     state.playlists.unshift({id:pid(),nom:nomPl,tipo:"General",url,bpmMin:Math.min(...m.bloques.map(b=>b.lo)),bpmMax:Math.max(...m.bloques.map(b=>b.hi)),energia:"Media",notas:"Creada por la app ("+uris.length+" canciones)"});
