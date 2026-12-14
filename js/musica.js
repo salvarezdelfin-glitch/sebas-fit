@@ -370,7 +370,7 @@ function musClick(a,t){
   if(a==="mu-del"){ const m=musAsegurar(r); m.bloques[+t.dataset.b].tracks.splice(+t.dataset.t,1); render(); return true; }
   if(a==="mu-copiar"){ copyText(musTexto(r),"Lista copiada"); musRegistrarUso(r); return true; }
   if(a==="mu-crear-spotify"){ musCrearEnSpotify(r); return true; }
-  if(a==="mu-spot-conectar"){ const id=(document.getElementById("mu-cid").value||"").trim(); if(!id){ toast("Pega tu Client ID"); return true; }
+  if(a==="mu-spot-conectar"){ const id=(document.getElementById("mu-cid").value||"").trim(); if(!id){ toast("Pega tu Client ID"); return true; } if(!/^[0-9a-f]{32}$/i.test(id)){ toast("Eso no es el Client ID: búscalo en Settings de tu app en developer.spotify.com (32 letras y números, sin prefijo)"); return true; }
     (Vault.data.sf.spotify=Vault.data.sf.spotify||{}).clientId=id; touch(); musSpotAuth(); return true; }
   if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; touch(); render(); toast("Spotify desconectado"); return true; }
   return false;
