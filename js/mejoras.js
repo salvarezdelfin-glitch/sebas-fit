@@ -117,6 +117,8 @@ legAnchor("lateralz","Zancada lateral","mancuernas",{
   hold:["Hold abajo en zancada lateral (cambias a la mitad)","Pecho alto, peso en el talón de la pierna doblada."],
   pul:["Pulsos en zancada lateral",Qp(2,{por:"por lado"}),"Pulsos cortos sin subir del todo."],
   liga:["Liga en los muslos: zancada lateral con empuje",Qp(2),"Abre contra la liga al bajar."],
+  vA:["Zancada lateral con pausa de 2 s abajo",Qr(1,{por:"por lado"}),"Pausa abajo sin perder la espalda larga."],
+  vB:["Cambio de lado sin subir (de una zancada lateral a la otra)",Qr(1.25),"Pasa el peso de un lado al otro quedándote abajo."],
   falla:["Hold final de sentadilla ancha a la falla","Baja al centro, aguanta hasta que tiemble."]});
 legUni("stepcubo","Subida al cubo","cubo",{
   ent:["Subidas al cubo con mancuernas (la pierna de arriba trabaja)",Qr(1.25),"Todo el pie en el cubo, sube sin impulsarte con la de abajo."],
@@ -243,3 +245,128 @@ document.addEventListener("click",ev=>{
   const b=ev.target.closest&&ev.target.closest("[data-mj-hoy]"); if(!b) return; ev.stopPropagation();
   esAplicar(b.dataset.mjHoy); state.routine=generate(state.cfg); state.screen="planner"; render(); window.scrollTo(0,0); toast("Clase lista para "+studioLabel(b.dataset.mjHoy));
 },true);
+
+/* ---------- 7. calidad: ninguna clase sale por debajo de 85 ---------- */
+// Fuerza Full: si falta core, cadera o trabajo lateral, se cambia un accesorio por el que falta (mismas series y tiempo)
+function mjCambiar(s,id){ const e=byId[id]; if(!e) return false; s.ref=id; s.eq=e.eq; s.pat=e.pat; s.lado=e.lado; s.tempo=s.tempo||e.tempo||null; return true; }
+function mjCompletarPatrones(r){
+  if(r.fModo!=="full") return;
+  const gym=r.material==="gimnasio", work=r.sections.filter(S=>S.kind==="work"), legs=work.find(S=>S.bk==="legs")||work[work.length-1]; if(!legs) return;
+  const usados=new Set(r.sections.flatMap(S=>S.slots.map(s=>s.ref))), libre=l=>(l||[]).find(id=>byId[id]&&!usados.has(id));
+  const acc=()=>legs.slots.filter(s=>s.rol==="A");
+  let p=mjPatrones(r);
+  if(!p.cadera){ const s=legs.slots.find(x=>x.rol==="S")||acc()[0], id=libre(gym?FZ_L.g_bisagra_S:FZ_L.bisagra_S); if(s&&id){ usados.add(id); mjCambiar(s,id); } }
+  p=mjPatrones(r);
+  if(!p.core){ const a=acc(), s=a[a.length-1], id=libre(gym?FZ_L.g_core:FZ_L.core_estab.concat(FZ_L.core_piso)); if(s&&id){ usados.add(id); mjCambiar(s,id); } }
+  p=mjPatrones(r);
+  if(!p.lateral){ const a=acc().filter(s=>!/core|carga/.test(fzFam(byId[s.ref]))), s=a[0], id=libre(["l_zancada_lat","l_cossack","l_step_lat_cubo"]); if(s&&id){ usados.add(id); mjCambiar(s,id); } }
+}
+(function(){
+  const g2=generateFuerza2;
+  generateFuerza2=function(cfg){ const r=g2(cfg); mjCompletarPatrones(r); computeTransitions(r.sections,"fuerza",r.descanso); r.sections.forEach(S=>{ if(S.kind==="work") S.slots.forEach(s=>{ s.trans=(s.trans||"").replace(/^Descanso \d+ s( · )?/,""); s.restCue=false; }); }); return r; };
+  // en una clase pesada el principal nunca es con liga ni peso corporal
+  const fs=fzScore;
+  fzScore=function(e,rol,dif,ctx){ let s=fs(e,rol,dif,ctx); if(rol==="P"&&(dif==="pesada"||dif==="muypesada")&&(e.eq==="liga"||e.eq==="peso corporal")) s-=6; return s; };
+  // si la mejor de las candidatas saca menos de 85, se generan más hasta encontrar una que pase
+  const gen=generate;
+  generate=function(cfg){
+    if(typeof claseCalidad!=="function") return gen(cfg);   /* Barre también se reintenta hasta 85 */
+    const bh=bumpHistoria; let best=null, bs=-1;
+    bumpHistoria=function(){};   // los intentos no cuentan como clases dadas
+    try{ for(let k=0;k<(cfg.metodo==="barre"?14:8)&&bs<85;k++){ const r=gen(cfg), s=claseCalidad(r).score; if(s>bs){ best=r; bs=s; } } }
+    finally{ bumpHistoria=bh; }
+    if(bs<85&&best&&best.metodo==="fuerza") mjReparar(best); else if(bs<85&&best&&best.metodo==="sculpt") mjRepararSculpt(best); else if(bs<85&&best&&best.metodo==="barre") mjRepararBarre(best);   /* lo que no se resolvió generando, se repara cambiando accesorios */
+    bumpHistoria(best); return best;
+  };
+})();
+
+/* ---------- 8. arreglo automático: si a una clase de Fuerza le queda un defecto, se prueban cambios de accesorios ---------- */
+function mjReparar(r){
+  if(r.metodo!=="fuerza"||!r.v2) return r;
+  let q=claseCalidad(r).score; if(q>=85) return r;
+  if(estimateMinutes(r)>claseTarget(r)+2){ fzComprimir(r,claseTarget(r)*60); fzNormalizarPares(r); fzHarmonizar(r); mjCompletarPatrones(r); q=claseCalidad(r).score; if(q>=85) return r; }   /* primero que quepa en el tiempo, sin perder el core */
+  const work=r.sections.filter(S=>S.kind==="work");
+  for(let vuelta=0;vuelta<3&&q<85;vuelta++){
+    let mejoro=false;
+    for(const S of work) for(const s of S.slots){
+      if(s.rol==="P"||q>=85) continue;
+      const pools=fzRolPools(S.bk,r.fModo)[s.rol]||[], usados=new Set(r.sections.flatMap(x=>x.slots.map(y=>y.ref)));
+      const cand=fzTodos(pools).filter(e=>!usados.has(e.id)).slice(0,14);
+      const orig={ref:s.ref,eq:s.eq,pat:s.pat,lado:s.lado,tempo:s.tempo};
+      let mejor=null;
+      for(const e of cand){ mjCambiar(s,e.id); const v=claseCalidad(r).score; if(v>q){ q=v; mejor=e.id; } Object.assign(s,orig); }
+      if(mejor){ mjCambiar(s,mejor); mejoro=true; }
+    }
+    if(!mejoro) break;
+  }
+  computeTransitions(r.sections,"fuerza",r.descanso); r.sections.forEach(S=>{ if(S.kind==="work") S.slots.forEach(s=>{ s.trans=(s.trans||"").replace(/^Descanso \d+ s( · )?/,""); s.restCue=false; }); });
+  return r;
+}
+/* Sculpt: lo que se pueda cambiar sin tocar tu estructura (abdomen, planchas, reto) se cambia por lo menos usado últimamente */
+function mjRepararSculpt(r){
+  if(r.estilo!=="estacion") return r; let q=claseCalidad(r).score; if(q>=85) return r;
+  for(const S of r.sections.filter(S=>["abs","plk","reto"].includes(S.bk))) for(const s of S.slots){
+    if(q>=85) break; const e0=byId[s.ref], usados=new Set(r.sections.flatMap(x=>x.slots.map(y=>y.ref))), noms=new Set(r.sections.flatMap(x=>x.slots.map(y=>estNomKey(byId[y.ref]))));
+    const cand=estPoolBlk(S.bk).filter(e=>!usados.has(e.id)&&!noms.has(estNomKey(e))&&(S.bk!=="abs"||e.fn===e0.fn)).sort((a,b)=>((state.historia.uso||{})[a.id]||0)-((state.historia.uso||{})[b.id]||0)).slice(0,8);
+    const orig=Object.assign({},s); let mejor=null;
+    for(const e of cand){ Object.assign(s,{ref:e.id,eq:e.eq,pat:e.pat,q:estQ(e.q,r.base||8,r.nivel,temaDe(r))}); const v=claseCalidad(r).score; if(v>q){ q=v; mejor=Object.assign({},s); } Object.assign(s,orig); }
+    if(mejor) Object.assign(s,mejor);
+  }
+  estTransiciones(r); return r;
+}
+
+/* ---------- 9. Barre: un material principal por bloque, duración exacta y calificación ---------- */
+pickBarre=function(sub,count,used){
+  const pool=freshSort(shuffle(barrePool(sub,used)));
+  // el material del bloque: el que más ejercicios tenga libres (peso corporal y la barra/cubo siempre se pueden sumar)
+  const cuenta={}; pool.forEach(e=>{ if(e.eq!=="peso corporal"&&e.eq!=="cubo") cuenta[e.eq]=(cuenta[e.eq]||0)+1; });
+  const mats=Object.entries(cuenta).sort((a,b)=>b[1]-a[1]+Math.random()*0.8-0.4), mat=mats.length?mats[0][0]:null;
+  const ok=e=>!mat||e.eq===mat||e.eq==="peso corporal"||e.eq==="cubo", base=pool.filter(ok).length>=count?pool.filter(ok):pool;
+  const chosen=[], iso=base.filter(e=>e.pat==="iso"), pul=base.filter(e=>e.pat==="pulsos");
+  if(iso.length) chosen.push(iso[0]);   // cada bloque lleva un sostén y pulsos: la firma del Barre
+  if(pul.length&&chosen.length<count&&!chosen.includes(pul[0])) chosen.push(pul[0]);
+  for(const e of base){ if(chosen.length>=count) break; if(!chosen.includes(e)) chosen.push(e); }
+  chosen.forEach(e=>used.add(e.id));
+  return chosen.slice(0,count);
+};
+(function(){
+  const gb=generateBarre;
+  generateBarre=function(cfg){
+    const r=gb(cfg), mode=MODES.barre[cfg.bModo]||MODES.barre.full, used=new Set(r.sections.flatMap(S=>S.slots.map(s=>s.ref)));
+    const work=r.sections.filter(S=>S.kind==="work"); work.forEach(S=>{ const sd=mode.secs.find(d=>stripBloque(d.nom)===stripBloque(S.nom)); if(sd) S.bsub=sd.sub; });
+    const obj=claseTarget(r)*60, tot=()=>r.sections.reduce((a,S)=>a+sectionSeconds(S,r),0);
+    for(let g=0;g<20&&Math.abs(tot()-obj)>90;g++){
+      if(tot()>obj){ const S=work.filter(x=>x.slots.length>((r.duracion||50)<=35?2:3)).sort((a,b)=>b.slots.length-a.slots.length)[0]; if(!S) break; const i=S.slots.map(s=>byId[s.ref].pat).lastIndexOf("reps"); S.slots.splice(i>=0?i:S.slots.length-1,1); }
+      else { const S=work.slice().sort((a,b)=>a.slots.length-b.slots.length)[0]; if(!S||!S.bsub) break; const e=pickBarre(S.bsub,1,used)[0]; if(!e) break; S.slots.push(slot(e)); S.slots=stableFlow(S.slots); }
+    }
+    computeTransitions(r.sections,"barre",null);
+    return r;
+  };
+  // Barre entra a la calificación con sus propias reglas
+  const cc=claseCalidad;
+  claseCalidad=function(r){
+    const q=cc(r); if(r.metodo!=="barre") return q;
+    const work=r.sections.filter(S=>S.kind==="work");
+    work.forEach(S=>{ const pats=new Set(S.slots.map(s=>byId[s.ref].pat)); if(!pats.has("iso")) { q.notas.push({t:"warn",x:"\""+stripBloque(S.nom)+"\" no tiene sostén",p:3}); q.score-=3; } if(!pats.has("pulsos")){ q.notas.push({t:"warn",x:"\""+stripBloque(S.nom)+"\" no tiene pulsos",p:3}); q.score-=3; } });
+    if(!r.sections.some(S=>S.kind==="cool")){ q.notas.push({t:"warn",x:"Falta el estiramiento final",p:5}); q.score-=5; }
+    q.score=Math.max(0,Math.min(100,Math.round(q.score))); return q;
+  };
+})();
+function mjRepararBarre(r){
+  let q=claseCalidad(r).score; if(q>=85) return r;
+  for(const S of r.sections.filter(S=>S.kind==="work"&&S.bsub)) for(let i=0;i<S.slots.length;i++){
+    if(q>=85) break; const s=S.slots[i], usados=new Set(r.sections.flatMap(x=>x.slots.map(y=>y.ref)));
+    const cand=LIB.filter(e=>e.b==="barre"&&e.sub===S.bsub&&!usados.has(e.id)&&e.pat===byId[s.ref].pat).slice(0,10), orig=Object.assign({},s); let mejor=null;
+    for(const e of cand){ S.slots[i]=slot(e); const v=claseCalidad(r).score; if(v>q){ q=v; mejor=S.slots[i]; } S.slots[i]=orig; }
+    if(mejor) S.slots[i]=mejor;
+  }
+  r.sections.forEach(S=>{ if(S.kind==="work") S.slots=stableFlow(S.slots); }); computeTransitions(r.sections,"barre",null); return r;
+}
+
+/* ---------- 10. música: cada playlist distinta a las anteriores ---------- */
+// lo que la app ya te propuso cuenta como "reciente", aunque no hayas creado la playlist: la siguiente usa otras canciones
+function mjMusUso(tracks){ const h=state.historia; h.musica=h.musica||{}; Object.keys(h.musica).forEach(k=>{ h.musica[k]*=0.7; if(h.musica[k]<0.2) delete h.musica[k]; }); tracks.forEach(t=>{ if(t&&t.id) h.musica[t.id]=(h.musica[t.id]||0)+1.2; }); LS.set("sf_historia",h); }
+(function(){
+  const ma=musArmar; musArmar=function(r,estilo){ const m=ma(r,estilo); mjMusUso(m.bloques.flatMap(b=>b.tracks)); return m; };
+  const hm=hxMusica; hxMusica=function(c,estilo){ const m=hm(c,estilo); if(m) mjMusUso(m.bloques.flatMap(b=>b.tracks)); return m; };
+})();

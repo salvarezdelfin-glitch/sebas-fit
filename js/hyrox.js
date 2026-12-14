@@ -302,7 +302,7 @@ function hxClaseHtml(c){
 function hxMusicaHtml(c){
   const m=c.musica; if(!m) return "";
   const estilos=Object.entries(MUS_ESTILOS);
-  return `<section class="blk"><div class="blk-head"><div><h2>🎵 Playlist</h2><p>Canciones por bloque con la energía de cada parte. Toca una para abrirla en Spotify.</p></div><button class="btn ghost" data-action="hx-mus-copiar">Copiar lista</button></div>
+  return `<section class="blk"><div class="blk-head"><div><h2>🎵 Playlist</h2><p>Canciones por bloque con la energía de cada parte. Toca una para abrirla en Spotify.</p></div><div class="acts"><button class="btn primary" data-action="hx-mus-spotify">Crear en mi Spotify</button><button class="btn ghost" data-action="hx-mus-copiar">Copiar lista</button></div></div>
     <div class="seg" style="margin-bottom:10px">${estilos.map(([k,e])=>`<button data-action="hx-mus" data-v="${k}" class="${m.estilo===k?"on":""}">${esc(e.nom)}</button>`).join("")}</div>
     <div class="grid-cards">${m.bloques.filter(b=>b.tracks.length).map(b=>`<div class="mini-card"><span class="mini-lbl">${esc(b.nom)} · ${b.lo}–${b.hi} BPM</span><ol class="hx-tracks">${b.tracks.map(t=>`<li><a href="${esc(t.url||musSearchUrl(t))}" target="_blank" rel="noopener">${esc(t.artist)} — ${esc(t.title)}</a> <span class="hint num">${t.bpm} · ${musFmt(t.dur)}</span></li>`).join("")}</ol></div>`).join("")}</div></section>`;
 }
@@ -361,6 +361,7 @@ function hxClick(a,t){
   if(a==="hx-copiar"&&c){ copyText(hxTexto(c),"Clase copiada"); return true; }
   if(a==="hx-mus"&&c){ cfg.estilo=t.dataset.v; c.musica=hxMusica(c,t.dataset.v); touch(); render(); return true; }
   if(a==="hx-mus-copiar"&&c){ copyText(hxMusTexto(c),"Playlist copiada"); return true; }
+  if(a==="hx-mus-spotify"&&c){ if(!musSpotEstado().listo){ toast("Conecta tu Spotify una vez en Ajustes → Spotify"); state.screen="ajustes"; render(); return true; } musCrearEnSpotify(c); return true; }
   if(a==="hx-iv"&&c){ hxIvAbrir(); return true; }
   const v=HX.iv; if(!v) return false;
   if(a==="hx-iv-salir"){ hxIvCerrar(); return true; }

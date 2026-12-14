@@ -227,7 +227,7 @@ function generateFuerza2(cfg){
   if(cfg.enfr) sections.push({id:rid(),nom:"Enfriamiento",tag:"prep",kind:"cool",slots:fzEnfriamiento(cfg.fModo)});
   const pr0=F.P, r={id:rid(),metodo:"fuerza",v2:true,tema:tema.id,temaNom:tema.nom,temaDesc:tema.desc,nombre:`Fuerza · ${mode.nom} · ${dur} min${tema.id!=="clasica"?" · "+tema.nom:""}`,fModo:cfg.fModo,objetivo:dif,rango:pr0.rep[0]+"–"+pr0.rep[1],series:pr0.sets,descanso,
     duracion:dur,formato:cfg.fFormato==="biseries"?"biseries":"recto",porBloque:0,sections,creada:Date.now()};
-  if(!manual){ fzComprimir(r,objSeg); fzExpandir(r,cfg,dif,F,rest,ctx,used,objSeg); }
+  if(!manual){ fzComprimir(r,objSeg); fzExpandir(r,cfg,dif,F,rest,ctx,used,objSeg); } else fzComprimir(r,objSeg);   /* con ejercicios fijados a mano también se ajusta a la duración */
   fzHarmonizar(r);
   computeTransitions(sections,"fuerza",descanso);
   sections.forEach(S=>{ if(S.kind==="work") S.slots.forEach(s=>{ s.trans=(s.trans||"").replace(/^Descanso \d+ s( · )?/,""); s.restCue=false; }); });
@@ -355,10 +355,12 @@ function estAjustarDuracion(r,cfg){
 /* ============================================================
    CALIFICADOR DE CALIDAD: puntúa una clase y la app se queda con la mejor de varias generadas
    ============================================================ */
+/* en gimnasio cuenta el cambio de zona (pesas libres / máquinas), no de aparato */
+const claseZona=(r,eq)=>r&&r.material==="gimnasio"?({barra:"libres",banco:"libres",mancuernas:"libres",kettlebell:"libres",polea:"maquinas","máquina":"maquinas"}[eq]||eq):eq;
 function claseCambiosMaterial(r){
-  let prev=null,c=0; r.sections.forEach(S=>{ if(S.kind==="prep"||S.kind==="cool") return; S.slots.forEach(s=>{ const e=resolve(s).eq; if(prev!==null&&e!==prev) c++; prev=e; }); }); return c;
+  let prev=null,c=0; r.sections.forEach(S=>{ if(S.kind==="prep"||S.kind==="cool"||S.kind==="cardioFin") return; S.slots.forEach(s=>{ const e=claseZona(r,resolve(s).eq); if(r.estilo==="estacion"&&(e==="liga"||e==="peso corporal")) return; if(prev!==null&&e!==prev) c++; prev=e; }); }); return c;
 }
-function claseTarget(r){ const b=r.metodo==="fuerza"?(r.duracion||55)-3:r.metodo==="barre"?(r.duracion||50)-3:(r.duracion||45)-5; return b-fqSesgo(r.metodo).min; }
+function claseTarget(r){ const b=r.metodo==="fuerza"?(r.duracion||55)-3:r.metodo==="barre"?(r.duracion||50)-3:(r.duracion||45)-((r.duracion||45)<=30?3:5); return b-fqSesgo(r.metodo).min; }
 /* lo que tú anotaste de tus últimas clases (feedback.js): sesga qué se considera "buena" */
 function fqSesgo(metodo){ return typeof fqSesgos==="function"?fqSesgos(metodo):{min:0,rep:0,ritmo:0,pes:0,lig:0}; }
 /* Puntaje estricto: mide en continuo (no basta con "no fallar"): 50 + 50·(cualidades logradas)^1.6 − defectos.
@@ -373,9 +375,11 @@ function claseCalidad(r){
   const cm=claseCambiosMaterial(r), base=(r.metodo==="fuerza"?5:7)-sg.ritmo;
   gain("Pocos cambios de material ("+cm+")",4*cl(1-Math.max(0,cm-1)/(base+3),0,1),4); if(cm>base) add("warn",cm+" cambios de material entre ejercicios",Math.min(18,(cm-base)*2));
   const secs=r.sections.filter(S=>S.kind!=="prep"&&S.kind!=="cool"), all=secs.flatMap(S=>S.slots), refs=all.map(s=>s.ref);
-  const llaves=all.filter(s=>!(s.q&&s.q.t==="trans")&&!/Ráfaga final/.test(s.nota||"")).map(s=>s.ref+"|"+(s.side||"")), dup=llaves.length-new Set(llaves).size;   // Lado A y Lado B repiten el ejercicio a propósito
+  const llaves=all.filter(s=>!(s.q&&s.q.t==="trans")&&!/Ráfaga final|a la falla/i.test(s.nota||"")).map(s=>s.ref+"|"+(s.side||"")), dup=llaves.length-new Set(llaves).size;   // Lado A y Lado B repiten el ejercicio a propósito
   if(dup) add("warn","Hay "+dup+" ejercicio(s) repetido(s)",dup*8);
-  const u=state.historia.uso||{}, own=BUMPED.has(r)?1:0, avg=refs.length?refs.reduce((a,x)=>a+Math.max(0,(u[x]||0)-own),0)/refs.length:0, lim=0.4-sg.rep*0.06;
+  const refsV=r.metodo==="fuerza"?all.filter(s=>s.rol!=="P").map(s=>s.ref):all.filter(s=>!(s.q&&s.q.t==="trans")).map(s=>s.ref);   /* el principal de Fuerza se repite a propósito */
+  const occ={}; refsV.forEach(x=>occ[x]=(occ[x]||0)+1); const uniq=Object.keys(occ);   /* lado A y lado B son el mismo ejercicio de esta clase, no una repetición */
+  const u=state.historia.uso||{}, own=BUMPED.has(r), avg=uniq.length?uniq.reduce((a,x)=>a+Math.max(0,(u[x]||0)-(own?occ[x]:0)),0)/uniq.length:0, lim=0.4-sg.rep*0.06;
   gain("Variada respecto a tus últimas clases",5*cl(1-avg/(lim*1.3),0,1),5); if(avg>lim) add("warn","Muy parecida a tus últimas clases",Math.min(14,2+(avg-lim)*14));
   const work=r.sections.filter(S=>S.kind==="work"), fAvg=S=>S.slots.length?S.slots.reduce((a,s)=>a+((byId[s.ref]||{}).f||0),0)/S.slots.length:0;
   const nivel=r.metodo==="fuerza"?r.objetivo:r.nivel, suave=nivel==="ligera"||nivel==="media";
@@ -383,7 +387,7 @@ function claseCalidad(r){
   const fm=work.length?work.reduce((a,S)=>a+fAvg(S),0)/work.length:0;
   if(sg.pes&&fm>2.05) add("warn","Anotaste que se sintieron pesadas: esta carga es alta",sg.pes*2); if(sg.lig&&fm<1.55&&r.metodo!=="barre") add("warn","Anotaste que se sintieron ligeras: esta carga es baja",sg.lig*2);
   for(let i=1;i<work.length;i++) if(fAvg(work[i])>=2.5&&fAvg(work[i-1])>=2.5){ add("warn","Dos bloques muy pesados seguidos",3); break; }
-  const seg=work.map(S=>sectionSeconds(S,r)), mx=Math.max(...seg), mn=Math.min(...seg), ratio=mn>0?mx/mn:1, foco=/^foco/.test(r.tema||""), eqs=new Set(all.map(s=>resolve(s).eq).filter(e=>e&&e!=="peso corporal"));
+  const segW=r.estilo==="estacion"&&work.some(S=>S.bk!=="leg")?work.filter(S=>S.bk!=="leg"):work, seg=segW.map(S=>sectionSeconds(S,r)), mx=Math.max(...seg), mn=Math.min(...seg), ratio=mn>0?mx/mn:1,   /* en Sculpt la pierna es el bloque largo por diseño */ foco=/^foco/.test(r.tema||""), eqs=new Set(all.map(s=>resolve(s).eq).filter(e=>e&&e!=="peso corporal"));
   if(r.metodo==="fuerza"){
     const pesado=r.objetivo==="pesada"||r.objetivo==="muypesada"; let comp=0, nb=0;
     work.forEach(S=>{ const P=S.slots[0]; if(!P) return; nb++; if(r.v2){ if(P.rol!=="P") add("warn","Un bloque no empieza con su ejercicio principal",6);
@@ -392,26 +396,26 @@ function claseCalidad(r){
     gain("Cada bloque abre con un ejercicio principal compuesto",5*(nb?comp/nb:1),5);
     gain("Bloques equilibrados en tiempo",5*cl(1-(ratio-1)/0.6,0,1),5); if(ratio>1.7) add("warn","Los bloques quedaron desbalanceados en tiempo",Math.min(8,(ratio-1.7)*8+3));
     const fams=work.flatMap(S=>S.slots.filter(x=>x.rol!=="A").map(x=>fzFam(byId[x.ref]))); const rep=fams.length-new Set(fams).size; gain("Cada bloque trabaja un movimiento distinto",4*cl(1-rep/2,0,1),4); if(rep>1) add("warn","Se repite el tipo de movimiento ("+rep+")",rep*3);
-    const fin=r.sections.find(S=>S.kind==="cardioFin"); if(!fin||fin.slots.length<2) add("warn","El finisher de cardio es muy corto",6); gain("Finisher de cardio completo",3*cl(((fin&&fin.slots.length)||0)/4,0,1),3);
-    gain("Material manejable ("+eqs.size+" tipos)",3*cl((5-eqs.size)/2,0,1),3); if(eqs.size>4) add("warn","Usa "+eqs.size+" tipos de material distintos",(eqs.size-4)*2);
+    const fin=r.sections.find(S=>S.kind==="cardioFin"); if(!fin||fin.slots.length<2) add("warn","El finisher de cardio es muy corto",6); gain("Finisher de cardio completo",3*cl(((fin&&fin.slots.length)||0)/(((fin&&typeof FZ_FIN!=="undefined"&&FZ_FIN[fin.formato])||{n:4}).n),0,1),3);   /* un tabata lleva 2 ejercicios, no 4 */
+    { const zs=new Set([...eqs].map(e=>claseZona(r,e))); gain("Material manejable ("+zs.size+" tipos)",3*cl((5-zs.size)/2,0,1),3); if(zs.size>4) add("warn","Usa "+zs.size+" tipos de material distintos",(zs.size-4)*2); }
   } else if(r.estilo==="estacion"){
     work.forEach(S=>{ const n=S.slots.length; if(n<4&&S.bk!=="abs"&&S.bk!=="plk") add("warn","\""+nom(S)+"\" quedó con pocos pasos ("+n+")",3); if(n>9) add("warn","\""+nom(S)+"\" tiene demasiados pasos ("+n+")",3);
       const tipos=new Set(S.slots.map(s=>s.q&&s.q.t)); if(n>=5&&tipos.size===1&&S.bk!=="abs") add("warn","\""+nom(S)+"\" es monótono: todo con el mismo tipo de conteo",2); });
-    const firmas=work.map(S=>S.slots.map(s=>s.q&&s.q.t).join(">")), igual=firmas.length-new Set(firmas).size;
+    const firmas=work.filter(S=>S.bk!=="leg").map(S=>S.slots.map(s=>s.q&&s.q.t).join(">")), igual=firmas.length-new Set(firmas).size;
     const tp=work.length?work.reduce((a,S)=>a+new Set(S.slots.map(s=>s.q&&s.q.t)).size,0)/work.length:0;
     gain("Cada bloque cuenta distinto (holds, pulsos, tempos)",4*cl(tp/3,0,1)*(igual?0.5:1),4); if(igual>0) add("warn","Dos bloques tienen exactamente la misma estructura de conteo",3*igual);
     let racha=0,mxr=0; all.forEach(s=>{ const q=s.q&&s.q.t; racha=q==="hold"?racha+1:0; mxr=Math.max(mxr,racha); }); if(mxr>=3) add("warn","Hay "+mxr+" holds seguidos",4);
     const tieneCierre=r.sections.some(S=>S.bk==="cierre"); if(r.duracion>=45&&!tieneCierre) add("warn","Falta el cierre con relajación",5); gain(r.duracion>=45?"Cierra con relajación":"",3*(tieneCierre?1:0),r.duracion>=45?3:0);
     if(!foco){ gain("Bloques equilibrados en tiempo",5*cl(1-(ratio-1)/1.4,0,1),5); if(ratio>2) add("warn","Los bloques quedaron desbalanceados en tiempo",Math.min(8,(ratio-2)*6+2)); }   // los temas de enfoque agrandan un bloque a propósito
     gain("Material manejable ("+eqs.size+" tipos)",3*cl((6-eqs.size)/3,0,1),3); if(eqs.size>4) add("warn","Usa "+eqs.size+" tipos de material distintos",(eqs.size-4)*2);
-    if(typeof aprBoostId==="function"){ const af=work.map(S=>S.anchor?aprBoostId(S.anchor):0); const b=af.reduce((a,x)=>a+x,0)/Math.max(1,af.length); gain("Sigue tu formato (estaciones que sueles dar)",4*cl(b/0.25,0,1),4); }
+    if(typeof aprBoostId==="function"&&typeof aprPerfil==="function"&&(aprPerfil().clases||0)>0){ const af=work.map(S=>S.anchor?aprBoostId(S.anchor):0); const b=af.reduce((a,x)=>a+x,0)/Math.max(1,af.length); gain("Sigue tu formato (estaciones que sueles dar)",4*cl(b/0.25,0,1),4); }
   }
   if(r.metodo!=="barre"&&typeof claseNovedad==="function") gain("Se siente distinta a tus últimas clases (tema, orden, finisher)",5*claseNovedad(r),5);
-  const frac=maxb?bono/maxb:1, score=Math.max(0,Math.min(100,Math.round(50+50*Math.pow(frac,1.6)-pen)));
+  const frac=maxb?bono/maxb:1, score=Math.max(0,Math.min(100,Math.round(60+40*Math.pow(frac,1.2)-pen)));   /* una clase sin defectos queda en 85+; cada defecto resta */
   return {score,notas:pts,pen};
 }
 function claseCalidadHtml(r){
-  if(r.metodo==="barre") return "";
+  /* Barre también muestra su calificación */
   const q=claseCalidad(r), col=q.score>=85?"var(--ok,#7fb77e)":q.score>=72?"var(--warn,#e3ab52)":"#d65454", malas=q.notas.filter(n=>n.t==="warn"), buenas=q.notas.filter(n=>n.t==="ok");
   return `<div class="cal-card"><div class="cal-top"><div class="cal-score" style="--c:${col}"><b>${q.score}</b><small>/100</small></div><div><b>Calidad de la clase</b><div class="cal-bar"><i style="width:${q.score}%;background:${col}"></i></div></div></div>
     <div class="cal-notes">${malas.map(n=>`<span class="cal-n warn">⚠ ${esc(n.x)}</span>`).join("")}${buenas.slice(0,4).map(n=>`<span class="cal-n ok">✔ ${esc(n.x)}</span>`).join("")}</div>${typeof fqResumen==="function"&&fqResumen(r.metodo)?`<p class="hint" style="margin:8px 0 0">💬 ${esc(fqResumen(r.metodo))}</p>`:""}</div>`;

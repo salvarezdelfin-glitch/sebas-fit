@@ -417,7 +417,8 @@ async function spApi(path,opt){
   return j;
 }
 async function musCrearEnSpotify(r){
-  const m=musAsegurar(r), tracks=musTodas(m); if(!tracks.length){ toast("No hay canciones"); return; }
+  const esHx=r.metodo==="hyrox", m=esHx?r.musica:musAsegurar(r), tracks=esHx?m.bloques.flatMap(b=>b.tracks):musTodas(m); if(!tracks.length){ toast("No hay canciones"); return; }   /* sirve para clases normales y HYROX */
+  const nomPl="Sebas Fit · "+r.nombre+" · "+fmtCorto(todayStr());   /* con fecha: cada clase tiene su propia playlist */
   toast("Creando playlist en Spotify…");
   try{
     const uris=[], faltan=[];
@@ -433,15 +434,15 @@ async function musCrearEnSpotify(r){
       if(uri) uris.push(uri); else faltan.push(t.title);
     }
     if(!uris.length) throw new Error("No encontré ninguna canción");
-    const pl=await spApi("/me/playlists",{method:"POST",body:JSON.stringify({name:"Sebas Fit · "+r.nombre,description:"Armada por Sebas Fit para tu clase",public:false})});
+    const pl=await spApi("/me/playlists",{method:"POST",body:JSON.stringify({name:nomPl,description:"Armada por Sebas Fit para tu clase",public:false})});
     for(let i=0;i<uris.length;i+=90){
       const body=JSON.stringify({uris:uris.slice(i,i+90)});
       try{ await spApi("/playlists/"+pl.id+"/tracks",{method:"POST",body}); }
       catch(e){ if(e.status===404||e.status===410) await spApi("/playlists/"+pl.id+"/items",{method:"POST",body}); else throw e; }
     }
     const url=(pl.external_urls&&pl.external_urls.spotify)||("https://open.spotify.com/playlist/"+pl.id);
-    state.playlists.unshift({id:pid(),nom:"Sebas Fit · "+r.nombre,tipo:"General",url,bpmMin:Math.min(...m.bloques.map(b=>b.lo)),bpmMax:Math.max(...m.bloques.map(b=>b.hi)),energia:"Media",notas:"Creada por la app ("+uris.length+" canciones)"});
-    LS.set("sf_playlists",state.playlists); musRegistrarUso(r); render();
+    state.playlists.unshift({id:pid(),nom:nomPl,tipo:"General",url,bpmMin:Math.min(...m.bloques.map(b=>b.lo)),bpmMax:Math.max(...m.bloques.map(b=>b.hi)),energia:"Media",notas:"Creada por la app ("+uris.length+" canciones)"});
+    LS.set("sf_playlists",state.playlists); if(!esHx) musRegistrarUso(r); render();
     toast("Playlist creada"+(faltan.length?" · no encontré "+faltan.length:"")); window.open(url,"_blank");
   }catch(e){ toast("Spotify: "+e.message); }
 }

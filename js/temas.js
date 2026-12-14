@@ -43,16 +43,16 @@ function temaRegistrar(r){
 /* huella: lo que hace que una clase "se sienta" como otra (no solo los ejercicios) */
 function claseHuella(r){
   const w=r.sections.filter(S=>S.kind==="work");
-  return {m:r.metodo,tema:r.tema||"",orden:w.map(S=>S.bk||S.tag).join(">"),leg:(w.find(S=>S.bk==="leg")||{}).anchor||"",glu:(w.find(S=>S.bk==="glu")||{}).anchor||"",
+  return {m:r.metodo,tema:r.tema||"",orden:"",   /* el orden de bloques es fijo por decisión tuya (pierna en el 2, superior primero): no cuenta como repetición */leg:(w.find(S=>S.bk==="leg")||{}).anchor||"",glu:(w.find(S=>S.bk==="glu")||{}).anchor||"",
     reto:((r.sections.find(S=>S.bk==="reto")||{slots:[{}]}).slots[0]||{}).ref||"",fin:(r.sections.find(S=>S.kind==="cardioFin")||{}).formato||"",
-    refs:w.flatMap(S=>S.slots.map(s=>s.ref))};
+    refs:w.flatMap(S=>S.slots.filter(s=>s.rol!=="P"&&!(s.q&&s.q.t==="trans")).map(s=>s.ref))};   /* los principales de Fuerza se repiten a propósito (sobrecarga progresiva) */
 }
 /* 0 = idéntica a las últimas, 1 = totalmente distinta */
 function claseNovedad(r){
   let hs=(state.historia.huellas||[]).filter(x=>x.m===r.metodo); if(BUMPED.has(r)) hs=hs.slice(1); hs=hs.slice(0,3); if(!hs.length) return 1;
   const h=claseHuella(r), A=new Set(h.refs); let pen=0;
   hs.forEach((x,i)=>{ const w=i===0?1:i===1?.6:.35; const B=new Set(x.refs); let inter=0; A.forEach(k=>{ if(B.has(k)) inter++; }); const jac=inter/Math.max(1,A.size+B.size-inter);
-    pen+=w*(jac*2+(x.tema===h.tema&&h.tema?1.2:0)+(x.orden===h.orden?.5:0)+(x.leg&&x.leg===h.leg?.7:0)+(x.glu&&x.glu===h.glu?.7:0)+(x.reto&&x.reto===h.reto?.5:0)+(x.fin&&x.fin===h.fin?.6:0)); });
+    pen+=w*(jac*2+(x.tema===h.tema&&h.tema?1.2:0)+(x.orden&&x.orden===h.orden?.5:0)+(x.leg&&x.leg===h.leg?.7:0)+(x.glu&&x.glu===h.glu?.7:0)+(x.reto&&x.reto===h.reto?.5:0)+(x.fin&&x.fin===h.fin?.6:0)); });
   return Math.max(0,1-pen/3.2);
 }
 

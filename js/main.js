@@ -2,7 +2,7 @@
 /* ============================================================
    MAIN · Sebas Fit — navegación, ajustes, acceso y arranque
    ============================================================ */
-const NAV_TODO=[["clases","Clases",["hoy"],"hoy"],["rutinas","Rutinas",["inicio","hyrox","planner","armar","formato","playlists","guardadas"],"inicio"],
+const NAV_TODO=[["clases","Clases",["hoy"],"hoy"],["rutinas","Rutinas",["inicio","hyrox","planner","armar","formato","playlists","guardadas","ejercicios"],"inicio"],
   ["clientes","Clientes",["clientes","cliente","gym","plantilla","cotizador"],"clientes"],["finanzas","Finanzas",["finanzas"],"finanzas"],["yo","Yo",["yo"],"yo"],["ajustes","Ajustes",["ajustes"],"ajustes"]];
 const SOLO_FIN=window.APP_MODE==="finanzas";   // /finanzas/ = la misma app, abierta solo en Finanzas (se instala aparte como "Bolsillo")
 const NAV=SOLO_FIN?NAV_TODO.filter(n=>n[0]==="finanzas"||n[0]==="ajustes"):NAV_TODO;
@@ -50,10 +50,10 @@ function renderNav(){
   nav.innerHTML=NAV.map(([k,l,screens,go])=>`<button data-action="go" data-screen="${go}" class="${screens.includes(state.screen)?"on":""}">${l}</button>`).join("");
 }
 function subnavHtml(){
-  if(!["inicio","hyrox","planner","armar","formato","playlists","guardadas"].includes(state.screen)) return "";
+  if(!["inicio","hyrox","planner","armar","formato","playlists","guardadas","ejercicios"].includes(state.screen)) return "";
   /* Rutinas en 4 pestañas: Crear (generar, HYROX, armar, dictar) · Rutina · Música · Biblioteca */
   const crear=[["inicio","Generar"],["hyrox","HYROX"],["armar","Armar"],["formato","🎤 Dictar"]], enCrear=crear.some(x=>x[0]===state.screen);
-  const top=[["inicio","Crear"],["planner","Rutina"],["playlists","Música"],["guardadas","Biblioteca"]];
+  const top=[["inicio","Crear"],["planner","Rutina"],["playlists","Música"],["guardadas","Biblioteca"],["ejercicios","Ejercicios"]];
   return `<div class="wrap subnav"><div class="tabs">${top.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="${(k==="inicio"&&enCrear)||state.screen===k?"on":""}" ${k==="planner"&&!state.routine?"disabled":""}>${l}</button>`).join("")}</div>${enCrear?`<div class="hx-chips subnav-crear">${crear.map(([k,l])=>`<button data-action="go" data-screen="${k}" class="chip-btn ${state.screen===k?"on":""}">${l}</button>`).join("")}</div>`:""}</div>`;
 }
 function render(){
@@ -63,6 +63,7 @@ function render(){
   else if(s==="inicio") h=subnavHtml()+viewInicio();
   else if(s==="planner") h=subnavHtml()+(state.routine?viewPlanner():viewInicio());
   else if(s==="hyrox") h=subnavHtml()+viewHyrox();
+  else if(s==="ejercicios") h=subnavHtml()+viewEjercicios();
   else if(s==="armar") h=subnavHtml()+viewArmar();
   else if(s==="formato") h=subnavHtml()+viewFormato();
   else if(s==="playlists") h=subnavHtml()+viewPlaylists();

@@ -533,3 +533,8 @@ button,input,select,textarea,a{touch-action:manipulation}
 .mj-hoy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;padding:10px;border-radius:12px;background:var(--surface-2,rgba(255,255,255,.04))}
 
 .subnav-crear{margin-top:10px}
+
+/* biblioteca de ejercicios */
+.ej-lista{display:grid;gap:8px;margin-top:8px}
+.ej-item{padding:10px 12px;border:1px solid var(--hairline,#444);border-radius:12px}
+.ej-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
