@@ -7,11 +7,15 @@
      · estiramiento
      · las cuentas siempre 8 · 10 · 12 · 8 (en Fuerza, serie por serie; en Sculpt y Barre, ejercicio por ejercicio)
      · dura lo que elijas (45, 55 o 60 min) y NUNCA se pasa
+   Los bloques 1 y 2 son DE PIE y el bloque 3 siempre EN EL MAT, sea la clase que sea; de ahí core, reto y estiramiento sin levantarse.
+   El nivel manda: holds, pulsos, carga y esfuerzo cambian con la dificultad y nunca se estiran para llenar tiempo.
    Sculpt: superior → pierna pesada → glúteo.
    Fuerza: superior siempre en este orden: hombro → bíceps / tríceps → pecho → espalda; luego pierna y cardio si es full body.
    Regla de flujo: una vez en el piso, ya no te vuelves a parar.
    Aquí se arma la clase completa; los generadores anteriores solo quedan para clases viejas.
    ============================================================ */
+/* lo que cambia con el nivel: holds (s), pulsos y qué tan cerca del límite */
+const FM_NIV={ligera:{h:[15,30],p:[16,24],txt:"termina cada serie pudiendo hacer 4 más"},media:{h:[25,40],p:[16,32],txt:"termina cada serie pudiendo hacer 2 o 3 más"},pesada:{h:[35,50],p:[24,40],txt:"termina cada serie pudiendo hacer solo 1 más; en la última de 8 sube el peso"},muypesada:{h:[45,60],p:[32,48],txt:"el peso más alto que controles; la última serie de 8 es al fallo"}};
 const FM_N=6, FM_CUENTA=[8,10,12,8];
 /* ---------- ejercicios que hacían falta ---------- */
 [["u_press_liga_pie","upper","empuje","Press de pecho de pie con liga, dos brazos","liga",0,"Liga por la espalda a la altura del pecho; empuja al frente sin arquear."],
@@ -87,6 +91,19 @@ const FM_RETOS=[
  ["arrastre","Plancha arrastrando la mancuerna más pesada","De lado a lado sin girar la cadera.","mancuernas","f"]
 ].map(([id,nom,cue,eq,solo])=>Object.assign(P("rp_"+id,nom,"reto","reto_min","x",eq||"peso corporal",1,Qh(60,{fijo:true}),cue),{solo:solo||null}));
 
+/* core de pie: abre las clases de core para que la clase empiece parada */
+[["lenador","Leñador con mancuerna de pie","mancuernas","por lado","Gira desde las costillas, cadera al frente."],
+ ["lenador_liga","Leñador con liga pisada","liga","por lado","Pisa la liga y jala en diagonal; brazos casi estirados."],
+ ["molino","Molino con mancuerna arriba","mancuernas","por lado","Mirada a la mancuerna, baja con la cadera hacia el lado."],
+ ["inclina","Inclinación lateral con mancuerna","mancuernas","por lado","Baja pegada a la pierna y sube con el oblicuo."],
+ ["halo","Halo con mancuerna","mancuernas","","Círculo alrededor de la cabeza; costillas cerradas."],
+ ["marcha","Marcha con mancuerna arriba, rodilla a la cadera","mancuernas","","Brazos firmes arriba, no te inclines al subir la rodilla."],
+ ["codo","Codo a rodilla de pie con mancuerna","mancuernas","por lado","Cruza codo y rodilla exhalando; torso largo al regresar."],
+ ["giro","Giro de torso en media sentadilla","mancuernas","","Sentadilla quieta, solo gira el torso."],
+ ["maleta","Marcha con una sola mancuerna pesada","mancuernas","por lado","No dejes que el peso te incline."],
+ ["buenos","Buenos días con mancuerna al pecho y abdomen firme","mancuernas","","Espalda larga; baja hasta sentir isquios y sube apretando."]
+].forEach(([id,nom,eq,por,cue])=>P("cp_"+id,nom,"core_pie","core_pie_x","x",eq,0,{t:"reps",n:10,por:por||undefined},cue));
+
 /* ---------- piezas comunes ---------- */
 const fmPos=e=>((e&&e.f)||0)>0?1:0;
 const fmOrdenCore=a=>a.sort((x,y)=>(byId[y.ref].f||0)-(byId[x.ref].f||0));   /* boca arriba primero, lo de cuatro puntos al final y de ahí al reto */
@@ -107,7 +124,7 @@ function fmAjustar(r,menos,mas){
   g=0; for(const f of mas) while(g++<60&&fmSegs(r)<fmPiso(r)){ const foto=JSON.stringify(r.sections.map(S=>[S.slots,S.protocolo||null])); if(!f()) break; if(fmSegs(r)>fmTope(r)){ JSON.parse(foto).forEach(([sl,p],i)=>{ r.sections[i].slots=sl; if(p) r.sections[i].protocolo=p; }); break; } }
 }
 /* repeticiones 8 · 10 · 12 · 8 a lo largo del bloque; pulsos en múltiplos de 8; holds de 5 en 5. El lado B hace lo mismo que el A */
-function fmCuentas(slots){ let i=0; slots.forEach(s=>{ const q=s.q; if(!q||q.fijo||s.side==="B") return; if(q.t==="reps"){ q.n=FM_CUENTA[i++%4]; delete q.nota; } else if(q.t==="pulsos") q.n=Math.max(16,Math.min(40,Math.round(q.n/8)*8)); else if(q.t==="hold") q.s=Math.min(60,Math.round(q.s/5)*5); });
+function fmCuentas(slots,niv){ const V=FM_NIV[niv]||{h:[10,60],p:[16,40]}; let i=0; slots.forEach(s=>{ const q=s.q; if(!q||q.fijo||s.side==="B") return; if(q.t==="reps"){ q.n=FM_CUENTA[i++%4]; delete q.nota; } else if(q.t==="pulsos") q.n=Math.max(V.p[0],Math.min(V.p[1],Math.round(q.n/8)*8)); else if(q.t==="hold") q.s=Math.max(V.h[0],Math.min(V.h[1],Math.round(q.s/5)*5)); });
   slots.forEach(b=>{ if(b.side==="B"){ const a=slots.find(x=>x.side==="A"&&x.ref===b.ref); if(a&&a.q) b.q=Object.assign({},a.q); } }); }
 const fmPrepMenos=r=>()=>{ const P=r.sections.find(S=>S.kind==="prep"); if(!P||P.slots.length<=3) return false; P.slots.pop(); return true; };
 const fmEstira=r=>()=>{ const C=r.sections.find(S=>S.kind==="cool"); if(!C||C.slots.length>=6) return false; const ya=new Set(C.slots.map(s=>byId[s.ref].nom.split(" ")[0])), e=shuffle(LIB.filter(x=>x.b==="cool"&&(x.f||0)>0&&!/respira/i.test(x.nom)&&!ya.has(x.nom.split(" ")[0])))[0]; if(!e) return false; C.slots.splice(Math.max(0,C.slots.length-1),0,slot(e)); return true; };
@@ -118,7 +135,7 @@ const fmCoreMenos=(core,min)=>()=>core.slots.length>min&&!!core.slots.splice(1,1
 /* estiran de verdad y la reflexión cierra la clase */
 function fmCierre(ctx){ const refl=byId.st_c_refl, e=EST_CIERRE.filter(x=>x.q.t==="hold"&&x!==refl&&!/respira|savasana/i.test(x.nom)), a=shuffle(e).slice(0,3).map(x=>estSlot(x,ctx)), z=estSlot(refl,ctx); z.q={t:"hold",s:60,fijo:true}; return a.concat(z); }
 /* calentamiento: primero lo del piso, después de pie, y ya no bajan */
-function fmPrep(slots){ const p=s=>s.ref==="w_pot_flex"?1:/^w_pot/.test(s.ref)?-1:fmPos(byId[s.ref]); return slots.slice().sort((a,b)=>p(b)-p(a)); }
+function fmPrep(slots){ const p=s=>s.ref==="w_pot_flex"?0.5:/^w_pot/.test(s.ref)?-1:fmPos(byId[s.ref]); return slots.slice().sort((a,b)=>p(b)-p(a)); }
 
 /* estiramiento siempre en el piso: ahí terminó la clase */
 function fmEnPiso(slots,n){ const out=slots.filter(s=>fmPos(byId[s.ref])&&!/respira/i.test(byId[s.ref].nom)), fin=slots.filter(s=>/respira/i.test(byId[s.ref].nom)).slice(0,1), ya=new Set(out.map(s=>s.ref)); shuffle(LIB.filter(e=>e.b==="cool"&&(e.f||0)>0&&!/respira/i.test(e.nom)&&!ya.has(e.id))).forEach(e=>{ if(out.length<n-fin.length) out.push(slot(e)); }); return out.slice(0,n-fin.length).concat(fin); }
@@ -158,8 +175,8 @@ function fmSculpt(cfg){
   let B;
   if(modo==="upper") B=[fmSculptUp(n,ctx,used,false),fmSculptUp(n,ctx,used,false),{nom:"Planchas",tag:"core",bk:"plk",slots:piezas(n3,"plk").map(e=>estSlot(e,ctx))}];
   else if(modo==="pierna") B=[fmSculptAncla("leg",n,ctx,used,a=>!a.lados),fmSculptAncla("leg",n,ctx,used),fmSculptAncla("glu",n3,ctx,used,piso)];
-  else if(modo==="core") B=["abs","abs","plk"].map((k,i)=>({nom:["Abdomen","Abdomen y oblicuos","Planchas"][i],tag:"core",bk:k,slots:fmOrdenCore(piezas(i===2?n3:n,k).map(e=>estSlot(e,ctx)))}));
-  else B=[fmSculptUp(n,ctx,used,tema.foco!=="up"&&Math.random()<0.6),fmSculptAncla("leg",n,ctx,used),tema.foco==="up"?fmSculptUp(n,ctx,used,false):tema.foco==="leg"?fmSculptAncla("leg",n,ctx,used):fmSculptAncla("glu",n3,ctx,used,piso)];
+  else if(modo==="core") B=[{nom:"Core de pie",tag:"core",bk:"abs",slots:estPick(LIB.filter(e=>e.b==="st"&&e.blk==="core_pie"),n).map(e=>estSlot(e,ctx))}].concat(["abs","plk"].map((k,i)=>({nom:["Abdomen y oblicuos","Planchas"][i],tag:"core",bk:k,slots:fmOrdenCore(piezas(n,k).map(e=>estSlot(e,ctx)))})));
+  else B=[fmSculptUp(n,ctx,used,false),fmSculptAncla("leg",n,ctx,used),tema.foco==="up"?{nom:"Planchas",tag:"core",bk:"plk",slots:piezas(n,"plk").map(e=>estSlot(e,ctx))}:fmSculptAncla("glu",n,ctx,used,piso)];
   const sections=[]; if(cfg.calent) sections.push({id:rid(),nom:"Calentamiento",tag:"prep",kind:"prep",slots:fmPrep(estCalentamiento(modo,B[0].bk))});
   B.forEach((b,i)=>{ b.slots.forEach(s=>ctx.noms.add(estNomKey(byId[s.ref]))); sections.push(Object.assign({id:rid(),kind:"work"},b,{nom:"Bloque "+(i+1)+" · "+b.nom})); });
   const core=fmCore(corta?3:4,ctx,ctx.noms); sections.push(core,fmReto(ctx,"sculpt"));
@@ -169,11 +186,12 @@ function fmSculpt(cfg){
   /* sin ráfagas extra: el bloque es de 6 */
   sections.forEach(S=>{ if(S.kind!=="work"||(EST_ANCHORS[S.anchor]||{}).custom||S.slots.length<=n||!S.slots.some(s=>/Ráfaga final/.test(s.nota||""))) return; S.slots=S.slots.filter(s=>!/Ráfaga final/.test(s.nota||"")); });
   /* la duración se ajusta con core, cantidades y estiramiento; los bloques no pierden ejercicios */
-  sections.forEach(S=>{ if((S.kind==="work"||S.bk==="abs")&&!(EST_ANCHORS[S.anchor]||{}).custom) fmCuentas(S.slots); });
-  const mueve=k=>()=>{ let c=false; sections.forEach(S=>{ if(S.kind==="work"&&!(EST_ANCHORS[S.anchor]||{}).custom) S.slots.forEach(s=>{ const q=s.q; if(!q||q.fijo) return;
-    if(q.t==="hold"&&(k>0?q.s<60:q.s>20)){ q.s+=5*k; c=true; } else if(q.t==="pulsos"&&(k>0?q.n+base<=base*5:q.n-base>=base*2)){ q.n+=base*k; c=true; } }); }); return c; };
+  sections.forEach(S=>{ if((S.kind==="work"||S.bk==="abs")&&!(EST_ANCHORS[S.anchor]||{}).custom) fmCuentas(S.slots,S.kind==="work"?dif:null); });
+  const V=FM_NIV[dif]||FM_NIV.media;
+  const mueve=(k,libre)=>()=>{ let c=false; sections.forEach(S=>{ if(S.kind==="work"&&!(EST_ANCHORS[S.anchor]||{}).custom) S.slots.forEach(s=>{ const q=s.q; if(!q||q.fijo) return;
+    if(q.t==="hold"&&(k>0?q.s<V.h[1]:q.s>(libre?20:V.h[0]))){ q.s+=5*k; c=true; } else if(q.t==="pulsos"&&(k>0?q.n+base<=V.p[1]:q.n-base>=(libre?16:V.p[0]))){ q.n+=base*k; c=true; } }); }); return c; };
   const estira=()=>{ if(!cierre||cierre.slots.length>=6) return false; const ya=new Set(cierre.slots.map(s=>s.ref)), e=shuffle(EST_CIERRE.filter(x=>x.q.t==="hold"&&!ya.has(x.id)&&!/respira/i.test(x.nom)))[0]; if(!e) return false; cierre.slots.unshift(estSlot(e,ctx)); return true; };
-  fmAjustar(r,[fmCoreMenos(core,3),()=>!!cierre&&cierre.slots.length>3&&!!cierre.slots.shift(),fmPrepMenos(r),mueve(-1),()=>!!cierre&&cierre.slots.length>2&&!!cierre.slots.shift(),fmRecorta(r)],[()=>{ const k=fmMasCore(r,core,ctx); fmCuentas(core.slots); return k; },mueve(1),estira,()=>{ const P=sections.find(S=>S.kind==="prep"); if(!P||P.slots.length>=6) return false; const ya=new Set(P.slots.map(s=>s.ref)), x=fmPrep(estCalentamiento(modo,B[0].bk)).find(s=>!ya.has(s.ref)); if(!x) return false; const i=fmPos(byId[x.ref])?0:P.slots.length; P.slots.splice(i,0,x); return true; }]);
+  fmAjustar(r,[fmCoreMenos(core,3),()=>!!cierre&&cierre.slots.length>3&&!!cierre.slots.shift(),fmPrepMenos(r),mueve(-1),()=>!!cierre&&cierre.slots.length>2&&!!cierre.slots.shift(),mueve(-1,true),fmRecorta(r)],[()=>{ const k=fmMasCore(r,core,ctx); fmCuentas(core.slots); return k; },mueve(1),estira,()=>{ const P=sections.find(S=>S.kind==="prep"); if(!P||P.slots.length>=6) return false; const ya=new Set(P.slots.map(s=>s.ref)), x=fmPrep(estCalentamiento(modo,B[0].bk)).find(s=>!ya.has(s.ref)); if(!x) return false; const i=fmPos(byId[x.ref])?0:P.slots.length; P.slots.splice(i,0,x); return true; }]);
   fmCuentas(core.slots);
   r.material=[...new Set(sections.filter(S=>S.kind==="work"||S.bk==="abs").flatMap(S=>S.slots.map(s=>s.eq)))].filter(x=>x&&x!=="peso corporal");
   estTransiciones(r); if(typeof estCargas==="function") estCargas(r);
@@ -181,8 +199,16 @@ function fmSculpt(cfg){
 }
 
 /* ---------- FUERZA: cada bloque son 3 biseries (6 ejercicios) ---------- */
-function fmRecetas(modo){
+function fmRecetas(modo,gym){
   const pie=[0,0,0], piso=[1,1,1], azar=Math.random()<0.5;
+  if(!gym){   /* estudio: los dos bloques de pie */
+    const pecho={nom:"Pecho y espalda de pie",tag:"up",bk:"pull",f:pie,p:[[["fm_pecho_pie"],["remo_P"]],[["fm_pecho_pie"],["remo_P"]],[["fm_pecho_pie"],["traccion_S","espalda_alta"]]]};
+    if(modo==="torso") return [{nom:"Hombro, bíceps y tríceps",tag:"up",bk:"push",f:pie,p:[[["hombro_P"],["deltoides"]],[["biceps"],["triceps"]],[["deltoides"],[azar?"biceps":"triceps"]]]},pecho];
+    if(modo==="pierna") return [{nom:"Sentadilla y zancada",tag:"low",bk:"knee",f:pie,p:[[["rodilla_P"],["rodilla_S"]],[["rodilla_P"],["fm_pantorrilla"]],[["fm_lateral"],["rodilla_A"]]]},
+      {nom:"Cadera, isquios y glúteo de pie",tag:"low",bk:"hinge",f:pie,p:[[["fm_bisagra_pie"],["fm_gluteo_pie"]],[["fm_bisagra_pie"],["rodilla_S"]],[["fm_gluteo_pie"],["fm_lateral"]]]}];
+    if(modo==="gluteoabs") return [{nom:"Cadera y glúteo de pie",tag:"low",bk:"hinge",f:pie,p:[[["fm_bisagra_pie"],["fm_gluteo_pie"]],[["rodilla_S"],["fm_gluteo_pie"]],[["fm_bisagra_pie"],["fm_lateral"]]]},
+      {nom:"Sentadilla y glúteo de pie",tag:"low",bk:"knee",f:pie,p:[[["rodilla_P"],["fm_gluteo_pie"]],[["fm_bisagra_pie"],["rodilla_S"]],[["fm_lateral"],["rodilla_P"]]]}];
+  }
   if(modo==="torso") return [{nom:"Hombro, bíceps y tríceps",tag:"up",bk:"push",f:pie,p:[[["hombro_P"],["deltoides"]],[["biceps"],["triceps"]],[["deltoides"],[azar?"biceps":"triceps"]]]},
     Math.random()<0.5?{nom:"Pecho y espalda en el piso",tag:"up",bk:"pull",f:piso,p:[[["fm_pecho_piso"],["fm_espalda_piso"]],[["fm_pecho_piso2"],["fm_espalda_piso"]],[["fm_pecho_piso2"],["fm_espalda_piso"]]]}
       :{nom:"Pecho y espalda de pie",tag:"up",bk:"pull",f:pie,p:[[["fm_pecho_pie"],["remo_P"]],[["fm_pecho_pie"],["traccion_S","espalda_alta"]],[["fm_pecho_pie"],["espalda_alta"]]]}];
@@ -199,25 +225,30 @@ function fmListaF(keys){   /* en gimnasio, primero lo de barra, polea y máquina
   const pecho=keys.some(k=>/^fm_pecho/.test(k));
   return [...new Set(ks.flatMap(k=>FZ_L[k]||[]))].map(i=>byId[i]).filter(e=>e&&!(pecho&&/presshombro|deltoides/.test(fzFam(e))));
 }
-function fmCardio(n,dif,soloPiso){
-  const U=mjFinUso(), out=[], toma=(f,k)=>{ const fams=new Set(); shuffle(LIB.filter(e=>e.b==="cardio"&&fmPos(e)===f)).sort((a,b)=>(U[a.id]||0)-(U[b.id]||0)).forEach(e=>{ const fam=f?e.id:e.nom.split(" ")[0]; if(k>0&&!fams.has(fam)){ fams.add(fam); out.push(e); k--; } }); };
-  if(!soloPiso) toma(0,Math.ceil(n/2)); toma(1,n-out.length); if(out.length<n) shuffle(LIB.filter(e=>e.b==="cardio"&&fmPos(e)===1&&!out.includes(e))).forEach(e=>{ if(out.length<n) out.push(e); });
-  return {id:rid(),nom:"Bloque 3 · Cardio"+(soloPiso?" en el piso":""),tag:"cardio",kind:"cardioFin",bk:"cardio",formato:"circuito",protocolo:{work:dif==="muypesada"?45:40,rest:dif==="ligera"?25:dif==="muypesada"?15:20,rondas:1},slots:out.map(slot)};
+/* bloque 3 de Fuerza, siempre en el mat: fuerza del grupo del día en intervalos y luego cardio en plancha, sin levantarse */
+const FM_MAT={torso:[["fm_pecho_piso2","fm_espalda_piso"],3,"Pecho, espalda y cardio en el mat"],pierna:[["bisagra_S","isquios_A","gluteo_A"],3,"Glúteo, isquios y cardio en el mat"],gluteoabs:[["bisagra_S","isquios_A","gluteo_A"],4,"Glúteo y cardio en el mat"],full:[null,0,"Cardio en el mat"]};
+const FM_SUAVE=/oso caminando|toques de|patada lateral/i;   /* cardio de menor impacto */
+function fmCardio(n,dif,modo,used){
+  const U=mjFinUso(), M=FM_MAT[modo]||FM_MAT.full, nivel=["ligera","media","pesada","muypesada"].indexOf(dif), out=[], fams=new Set();
+  const pts=e=>Math.random()*1.2-(U[e.id]||0)*2+(e.b==="cardio"?(FM_SUAVE.test(e.nom)?1-nivel:nivel-1)*0.8:(e.eq==="mancuernas"||e.eq==="cubo"?nivel*0.5:0));
+  if(M[0]) [...new Set(M[0].flatMap(k=>FZ_L[k]||[]))].map(i=>byId[i]).filter(e=>e&&fmPos(e)&&!e.lado&&!used.has(e.id)).map(e=>[e,pts(e)]).sort((a,b)=>b[1]-a[1]).forEach(([e])=>{ if(out.length<M[1]&&!fams.has(fzFam(e))){ fams.add(fzFam(e)); out.push(e); } });
+  LIB.filter(e=>e.b==="cardio"&&fmPos(e)).map(e=>[e,pts(e)]).sort((a,b)=>b[1]-a[1]).forEach(([e])=>{ if(out.length<n) out.push(e); });
+  return {id:rid(),nom:"Bloque 3 · "+M[2],tag:"cardio",kind:"cardioFin",bk:"cardio",formato:"circuito",protocolo:{work:[30,35,40,45][nivel]||40,rest:[25,20,20,15][nivel]||20,rondas:1},slots:out.map(slot)};
 }
 function fmFuerza(cfg){
   const dif=OBJETIVOS[cfg.objetivo]?cfg.objetivo:"media", dur=cfg.fDuracion||55, modo=MODES.fuerza[cfg.fModo]?cfg.fModo:"full", gym=gymOn(), pesado=dif==="pesada"||dif==="muypesada";
   const F=(!gym&&FZ_DIF_ESTUDIO[dif])||FZ_DIF[dif], ob=objetivoOf(dif), desc=cfg.descanso||ob.descanso, tema=temaPorId("fuerza","clasica"), used=new Set(), n=dur<=35?4:FM_N, previas=(state.historia.fmPrev||[]).slice(0,3);   /* lo de tus últimas 3 clases de Fuerza se evita */
   const rest=rol=>desc!==ob.descanso?Math.max(30,Math.round(desc*(rol==="P"?1:rol==="S"?.75:.6)/5)*5):F[rol].rest;
   const sections=[]; let gid=0, piso=false;
-  if(cfg.calent) sections.push({id:rid(),nom:"Activación y movilidad",tag:"prep",kind:"prep",slots:fmPrep(fzCalentamiento(modo))});
+  if(cfg.calent) sections.push({id:rid(),nom:"Activación y movilidad",tag:"prep",kind:"prep",slots:fmPrep(fzCalentamiento(modo).filter(s=>dif!=="ligera"||!/^w_pot/.test(s.ref)))});
   FZ_TEMA=tema;
-  try{ fmRecetas(modo).forEach((R,bi)=>{
+  try{ fmRecetas(modo,gym).forEach((R,bi)=>{
     const S={id:rid(),nom:"Bloque "+(bi+1)+" · "+R.nom,tag:R.tag,kind:"work",bk:R.bk,slots:[]}; let lados=0;
     R.p.slice(0,n/2).forEach((par,pi)=>{
       let previo=null; const dos=par.map((keys,k)=>{
         const rol=pi===0&&k===0?"P":pi===0||(k===0&&pi===1)?"S":"A", fams=new Set(S.slots.map(s=>fzFam(byId[s.ref]))), ant=previo||S.slots[S.slots.length-1], mat=ant&&ant.eq!=="peso corporal"?ant.eq:null;
         let c=fmListaF(keys).filter(e=>!used.has(e.id)); if(!gym){ const x=c.filter(e=>fmPos(e)===R.f[pi]); if(x.length) c=x; }
-        const pts=e=>fzScore(e,rol,dif,null)-(previas.reduce((a,x,i)=>a+(x.includes(e.id)?[7,3.5,1.5][i]:0),0))-(e.lado?(dur<=45?12:lados>=1||dur<=55?5:2):0)-(fmLento(e)?(dur<=45?8:dur<=55?3:1.5):0)-(fmEspecial(e)?(pi===0?14:S.slots.concat(previo||[]).filter(s=>fmEspecial(byId[s.ref])).length*4-1.5)+(dur<=45&&/\b21\b/.test(e.nom)?4:0):0)-(e.pat==="iso"&&S.slots.concat(previo||[]).some(s=>byId[s.ref].pat==="iso")?4:0)+(mat&&e.eq===mat?1.4:0)-(mat&&e.eq!==mat&&e.eq!=="peso corporal"?0.6:0)-(fams.has(fzFam(e))?5:0)-(rol==="P"&&e.lado&&dur<=55?8:0)+(gym&&/^g_/.test(e.id)?2.5:0)+(gym&&rol==="P"&&e.eq==="barra"?8:0)-(pesado&&rol!=="A"&&e.eq==="peso corporal"?2:0);
+        const pts=e=>fzScore(e,rol,dif,null)-(previas.reduce((a,x,i)=>a+(x.includes(e.id)?[7,3.5,1.5][i]:0),0))-(e.lado?(dur<=45?12:lados>=1||dur<=55?5:2):0)-(fmLento(e)?(dur<=45?8:dur<=55?3:1.5):0)-(fmEspecial(e)?(pi===0?14:S.slots.concat(previo||[]).filter(s=>fmEspecial(byId[s.ref])).length*4-1.5)+(dur<=45&&/\b21\b/.test(e.nom)?4:0):0)-(e.pat==="iso"&&S.slots.concat(previo||[]).some(s=>byId[s.ref].pat==="iso")?4:0)+(mat&&e.eq===mat?1.4:0)-(mat&&e.eq!==mat&&e.eq!=="peso corporal"?0.6:0)-(fams.has(fzFam(e))?5:0)-(rol==="P"&&e.lado&&dur<=55?8:0)+(gym&&/^g_/.test(e.id)?2.5:0)+(gym&&rol==="P"&&e.eq==="barra"?8:0)-(pesado&&e.eq==="peso corporal"?3:0)-(pesado&&e.eq==="liga"?(dif==="muypesada"?3:2):0)+(pesado&&e.comp?1:0)-(dif==="ligera"&&/d[eé]ficit|1 y 1|b[uú]lgara|una pierna/i.test(e.nom)?5:0);
         const e=(c.map(x=>[x,pts(x)]).sort((a,b)=>b[1]-a[1])[0]||[])[0]; if(!e) return null;
         used.add(e.id); if(e.lado) lados++; const s=fzNuevo(e,rol,F,rest); s.g=keys.join(","); previo=s; return s; }).filter(Boolean);
       if(dos.length===2){ const id="p"+(++gid), sets=4, pr=Math.max(dos[0].rest,dos[1].rest); dos.forEach(s=>{ s.par=id; s.rest=pr; s.sets=sets; fmSerie(s); }); dos[1].nota="Biserie: pasas directo de A a B y descansas al terminar los dos"; }
@@ -225,7 +256,7 @@ function fmFuerza(cfg){
     const p=S.slots[0]; if(p){ if(bi===0) p.nota=(p.nota?p.nota+" · ":"")+"Antes, 1 serie ligera para encontrar tu peso"; const sg=mjSugerencia(p.ref,p.rep); if(sg){ p.nota=(p.nota?p.nota+" · ":"")+sg.txt; p.sugKg=sg.kg; }
       piso=fmPos(byId[S.slots[S.slots.length-1].ref])===1&&!gym; }
     sections.push(S); }); } finally{ FZ_TEMA=null; }
-  const car=fmCardio(n,dif,piso); sections.push(car);
+  const car=fmCardio(n,dif,modo,used); sections.push(car);
   const ectx={size:"M",dif,base:8,eq:new Set(),tema:null,noms:new Set()}, core=fmCore(dur<=45?3:4,ectx,null); sections.push(core,fmReto(ectx,"fuerza"));
   if(cfg.enfr) sections.push({id:rid(),nom:"Estiramiento",tag:"prep",kind:"cool",slots:fmEnPiso(fzEnfriamiento(modo),4)});
   const r={id:rid(),metodo:"fuerza",v2:true,fmt:1,tema:tema.id,temaNom:tema.nom,temaDesc:tema.desc,nombre:`Fuerza${gym?" gimnasio":""} · ${MODES.fuerza[modo].nom} · ${dur} min${tema.id!=="clasica"?" · "+tema.nom:""}`,fModo:modo,objetivo:dif,rango:"",series:3,descanso:desc,duracion:dur,formato:"biseries",porBloque:n,sections,creada:Date.now()};
@@ -249,6 +280,7 @@ function fmFuerza(cfg){
   fmCuentas(core.slots);
   W.forEach(S=>S.slots.forEach(s=>{ if(fSlot(s,r).seg) s.tempo=null; }));
   const p0=W[0]&&W[0].slots[0]; if(p0){ const f=fSlot(p0,r); r.series=f.sets; r.rango=f.rep; }
+  { const tec=/Tempo 3-1-1[^·]*(· )?|Pausa de 2 s abajo[^·]*(· )?|Última serie[^·]*(· )?|última serie[^·]*(· )?/g; W.forEach(S=>{ S.carga=(FM_NIV[dif]||FM_NIV.media).txt; S.slots.forEach(s=>{ s.nota=(s.nota||"").replace(tec,"").replace(/\s*·\s*$/,""); }); if(dif==="muypesada"){ const u=S.slots[S.slots.length-1]; u.nota=(u.nota?u.nota+" · ":"")+"Última serie: al terminar toma una mancuerna más ligera y sigue hasta el fallo"; } }); }
   computeTransitions(sections,"fuerza",desc); sections.forEach(S=>S.slots.forEach(s=>{ s.trans=(s.trans||"").replace(/^Descanso \d+ s( · )?/,""); s.restCue=false; }));
   return r;
 }
@@ -264,10 +296,10 @@ function fmSerie(s){ const e=byId[s.ref]; if(!fmLento(e)) s.tempo="2-0-1"; s.set
 function fmBarre(cfg){
   const dur=cfg.bDuracion||50, n=dur<=40?4:FM_N, modo=MODES.barre[cfg.bModo]?cfg.bModo:"full", dif=cfg.bDificultad||"media", used=new Set(), N={brazos:["Brazos","up"],muslos:["Muslos en la barra","low"],gluteos:["Glúteos","low"]};
   const subs=modo==="piernas"?["muslos","muslos","gluteos"]:["brazos","muslos","gluteos"], sections=[];
-  if(cfg.calent) sections.push({id:rid(),nom:"Calentamiento",tag:"prep",kind:"prep",slots:stableFlow(shuffle(LIB.filter(e=>e.b==="prep"&&(e.barre||["w_brazos","w_squat_air","w_flow"].includes(e.id)))).slice(0,4).map(slot))});
+  if(cfg.calent) sections.push({id:rid(),nom:"Calentamiento",tag:"prep",kind:"prep",slots:fmPrep(shuffle(LIB.filter(e=>e.b==="prep"&&(e.barre||["w_brazos","w_squat_air","w_flow"].includes(e.id)))).slice(0,4).map(slot))});
   subs.forEach((sub,i)=>{
-    const k=n, pool=[...new Set(pickBarre(sub,n+2,new Set(used)).concat(pickBarre(sub,99,new Set(used))))], sinLado=pool.filter(e=>!e.lado), el=sinLado.slice(0,Math.max(0,k-1));
-    for(const e of pool.filter(e=>e.lado).slice(0,dur<=45?0:1).concat(sinLado,pool)) if(el.length<k&&!el.includes(e)) el.push(e);
+    const k=n, pool=[...new Set(pickBarre(sub,n+2,new Set(used)).concat(pickBarre(sub,99,new Set(used))))], enMat=i===2, deAqui=pool.filter(e=>fmPos(e)===(enMat?1:0)), pie2=i===1?shuffle(LIB.filter(e=>e.b==="barre"&&e.sub==="gluteos"&&!fmPos(e)&&!e.lado&&!used.has(e.id))).slice(0,1):[], sinLado=pie2.concat(deAqui.filter(e=>!e.lado)), el=sinLado.slice(0,Math.max(0,k-1));
+    for(const e of deAqui.filter(e=>e.lado).slice(0,dur<=45?0:1).concat(sinLado,deAqui)) if(el.length<k&&!el.includes(e)) el.push(e);
     el.forEach(e=>used.add(e.id)); sections.push({id:rid(),nom:"Bloque "+(i+1)+" · "+N[sub][0],tag:N[sub][1],kind:"work",bsub:sub,slots:stableFlow(el.map(slot))}); });
   const ctx={size:"M",dif:"media",base:8,eq:new Set(),tema:null,noms:new Set()}, core=fmCore(4,ctx,null); sections.push(core,fmReto(ctx,"barre"));
   if(cfg.enfr) sections.push({id:rid(),nom:"Estiramiento profundo",tag:"prep",kind:"cool",slots:fmEnPiso(shuffle(LIB.filter(e=>e.b==="cool")).sort((a,b)=>(b.barre||0)-(a.barre||0)).slice(0,6).map(slot),4)});
@@ -285,6 +317,7 @@ function fmRevisar(r){
   const malas=[], bien=[], W=r.sections.filter(S=>S.kind==="work"||S.kind==="cardioFin"), n=r.porBloque||FM_N, core=r.sections.find(S=>S.kind==="finisher"&&S.bk==="abs"), reto=r.sections.find(S=>S.bk==="reto"), ck=(ok,si,no,p)=>{ if(ok) bien.push(si); else malas.push([no,p]); };
   ck(W.length===3,"3 bloques","Tiene "+W.length+" bloques, no 3",20);
   const mal=W.filter((S,i)=>{ const c=fmCuenta(S); return !(EST_ANCHORS[S.anchor]||{}).custom&&(i<2?c!==n:c!==n); }); ck(!mal.length,n+" ejercicios por bloque",mal.map(S=>S.nom.replace(/^Bloque \d+ · /,"")+" tiene "+fmCuenta(S)+" ejercicios").join(", "),8*mal.length);
+  const arriba=W.slice(0,2).flatMap(S=>S.slots).filter(s=>fmPos(byId[s.ref])).length, abajo=W[2]?W[2].slots.filter(s=>!fmPos(byId[s.ref])).length:0, deCore=r.metodo==="sculpt"&&r.modo==="core"; if(r.material!=="gimnasio"&&!W.some(S=>(EST_ANCHORS[S.anchor]||{}).custom)) ck((deCore||!arriba)&&!abajo,"Dos bloques de pie y el tercero en el mat",abajo?"El bloque 3 debe ser todo en el mat":"Los bloques 1 y 2 deben ser de pie",12);
   ck(core&&core.slots.length>=3&&core.slots.length<=6,"Core fluido de "+(core?core.slots.length:0)+" ejercicios","El core debe llevar de 3 a 6 ejercicios",12);
   ck(reto&&reto.slots.length===1&&reto.slots[0].q,"Reto final a tope","Falta el reto final",10);
   ck(r.sections.some(S=>S.kind==="cool"),"Termina con estiramiento","Falta el estiramiento",6);
@@ -326,7 +359,7 @@ function fmCambio(S,s,r){
   if(S.bk==="reto") return fmRetos(r.metodo);
   if(S.bk==="abs"&&byId[s.ref].q) return estPoolBlk("abs").filter(e=>(e.f||0)>0&&e.id!==s.ref&&e.fn===byId[s.ref].fn);
   if(s.g){ const c=fmListaF(s.g.split(",")).filter(e=>e.id!==s.ref), m=c.filter(e=>fmPos(e)===fmPos(byId[s.ref])); return m.length?m:c; }
-  const p=S.kind==="cardioFin"?LIB.filter(e=>e.b==="cardio"):S.bsub?LIB.filter(e=>e.b==="barre"&&e.sub===S.bsub):null; return p&&p.filter(e=>e.id!==s.ref&&fmPos(e)===fmPos(byId[s.ref]));
+  const e1=byId[s.ref], p=S.kind==="cardioFin"?(e1.b==="cardio"?LIB.filter(e=>e.b==="cardio"):LIB.filter(e=>e.b===e1.b&&e.sub===e1.sub&&!e.lado&&!/^g_/.test(e.id))):S.bsub?LIB.filter(e=>e.b==="barre"&&e.sub===S.bsub):null; return p&&p.filter(e=>e.id!==s.ref&&fmPos(e)===fmPos(byId[s.ref]));
 }
 function fmAgregar(S,r){
   if(S.bk==="reto") return fmRetos(r.metodo); if(S.kind==="finisher"&&S.bk==="abs") return estPoolBlk("abs").filter(e=>(e.f||0)>0); if(S.bsub) return barrePool(S.bsub,new Set());

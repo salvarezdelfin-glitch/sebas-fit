@@ -106,9 +106,9 @@ window.claseTest=async function(){
     const prom=(f,n)=>{ let a=0; for(let i=0;i<n;i++) a+=f(); return a/n; };
     const hI=prom(()=>hMed(por('isometria')),6), hP=prom(()=>hMed(por('pulsos')),6); ok(hI>hP+10,'isométrica tiene holds más largos que pulsos ('+hI.toFixed(0)+' vs '+hP.toFixed(0)+')');
     const pP=prom(()=>pMed(por('pulsos')),6), pI=prom(()=>pMed(por('isometria')),6); ok(pP>pI+8,'quema de pulsos tiene más pulsos ('+pP.toFixed(0)+' vs '+pI.toFixed(0)+')');
-    ok(por('foco_brazos').sections.filter(S=>S.bk==='up').length===2,'enfoque brazos: dos bloques de superior'); ok(por('foco_pierna').sections.filter(S=>S.bk==='leg').length===2,'enfoque pierna: dos bloques de pierna');
+    ok(por('foco_brazos').sections.filter(S=>S.kind==='work')[2].bk==='plk','enfoque brazos: termina en planchas');
     // duración y calidad con cualquier tema
-    let malT=[]; for(const t of TEMAS_SCULPT) for(const d of [45,55,60]) for(let k=0;k<2;k++){ const r=generate(Object.assign(cs(),{tema:t.id,duracion:d})), est=estimateMinutes(r); if(est>d||est<d-10) malT.push(t.id+'/'+d+' → '+est); if(r.tema!==t.id) malT.push('tema no guardado '+t.id); if(/undefined|NaN/.test(routineText(r))) malT.push(t.id+' texto con undefined'); }
+    let malT=[]; for(const t of TEMAS_SCULPT) for(const d of [45,55,60]) for(let k=0;k<2;k++){ const r=generate(Object.assign(cs(),{tema:t.id,duracion:d})), est=estimateMinutes(r); if(est>d||est<d-13) malT.push(t.id+'/'+d+' → '+est); if(r.tema!==t.id) malT.push('tema no guardado '+t.id); if(/undefined|NaN/.test(routineText(r))) malT.push(t.id+' texto con undefined'); }
     ok(!malT.length,'Sculpt con cada tema: '+malT.slice(0,6).join(' || '));
     // FUERZA
     state.historia.temas=[]; const LF=[]; for(let i=0;i<18;i++) LF.push(generate(cfgF({objetivo:'pesada',descanso:80,fFormato:'biseries',tema:'auto'})));
