@@ -63,12 +63,18 @@ function mmTracks(){
   MM_CACHE={f:D,t}; return t;
 }
 function musPool(){ const mias=mmTracks(), ya=new Set(mias.map(t=>t.cat0).filter(Boolean)); return musUsuario().concat(mias,MUS_CAT.filter(t=>!ya.has(t.id))); }
+/* 2 = es de relajación: de catálogo, o la repites al final de tus clases · 1 = cerró una clase una sola vez y no sé si es tranquila: no se usa ni para relajar ni a media clase · 0 = movida */
+function mmCalma(t){
+  const L=Object.values(t.cl), n=L.reduce((a,o)=>a+o[0],0), fin=L.reduce((a,o)=>a+o[2],0), pos=n?L.reduce((a,o)=>a+o[1]*o[0],0)/n:0;
+  if(t.e>=3) return 0; if(t.e&&t.tag==="c") return 2;
+  return fin>=2&&fin/n>=0.6&&pos>=0.895?2:n&&fin/n>=0.5?1:0;
+}
 /* una canción tuya se coloca donde tú la pondrías: por la clase en que la usas y el momento en que la pones */
 function mmPuntos(t,mood,estilo,usados,recent){
   if(usados.has(t.id)||estilo==="sorp"||t.dur<60||t.dur>480) return -99;
-  const cl=mood.clase||"sculpt", o=t.cl[cl]||(cl==="hyrox"?t.cl.fuerza:cl==="barre"?t.cl.sculpt:null), otra=Object.values(t.cl)[0], calma=x=>!!x&&x[2]/x[0]>=0.5;
-  const relaja=t.tag==="c"||calma(t.cl.sculpt)||calma(t.cl.barre);
-  if(mood.cierre){ if(!relaja) return -99; return 9+(t.gusta?1:0)-(recent[t.id]||0)*1.6+Math.random()*1.3; }
+  const cl=mood.clase||"sculpt", o=t.cl[cl]||(cl==="hyrox"?t.cl.fuerza:cl==="barre"?t.cl.sculpt:null), otra=Object.values(t.cl)[0];
+  const q=mmCalma(t), relaja=q>0;
+  if(mood.cierre){ if(q<2) return -99; return 9+(t.gusta?1:0)-(recent[t.id]||0)*1.6+Math.random()*1.3; }
   if(relaja) return -99;
   const u=o||otra; if(!u&&!t.bpm) return -99;   /* un Me gusta que nunca has usado en clase y cuyo ritmo no conozco no se mete: podría ser una balada a media pierna */
   let s=5;
