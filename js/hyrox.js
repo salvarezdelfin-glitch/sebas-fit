@@ -238,16 +238,16 @@ function hxMusica(c,estilo){
   if(typeof musScore!=="function") return null;
   if(MUS_ESTILOS&&!MUS_ESTILOS.hx) MUS_ESTILOS.hx={nom:"HYROX: electrónica y rock",desc:"EDM, rock y hip-hop con pegada",w:{e:3,k:3,h:2,p:1}};
   estilo=estilo||"hx";
-  const pool=musUsuario().concat(MUS_CAT), usados=new Set(), recent=(state.historia&&state.historia.musica)||{}, porArtista={};
-  const bloques=c.bloques.map(b=>{
-    const m=Object.assign({},HX_MOOD[b.tipo]||HX_MOOD.rondas), need=hxBloqueSeg(b);
-    const rank=pool.map(t=>({t,s:musScore(t,m,estilo,usados,recent)-(porArtista[t.artist]||0)*2.5-(m.cierre?0:Math.max(0,m.e-(t.e||3))*2)})) /* en los bloques de trabajo, nada de canciones tranquilas */ .filter(x=>x.s>-50&&(porArtista[x.t.artist]||0)<2).sort((a,b)=>b.s-a.s);
+  const pool=musPool(), usados=new Set(), recent=(state.historia&&state.historia.musica)||{}, porArtista={};
+  const bloques=c.bloques.map((b,bi)=>{
+    const m=Object.assign({},HX_MOOD[b.tipo]||HX_MOOD.rondas), need=hxBloqueSeg(b); m.clase="hyrox"; m.pos=(bi+0.5)/c.bloques.length;
+    const rank=pool.map(t=>({t,s:musScore(t,m,estilo,usados,recent)-(porArtista[t.artist]||0)*2.5-(m.cierre||(t.mi&&!t.e)?0:Math.max(0,m.e-(t.e||3))*2)})) /* en los bloques de trabajo, nada de canciones tranquilas */ .filter(x=>x.s>-50&&(porArtista[x.t.artist]||0)<2).sort((a,b)=>b.s-a.s);
     // bloques largos (simulación de 30 min): se llenan con las mejores y el final se afina para que caiga justo
     const tracks=[]; let resta=m.cierre?Math.max(need,150):need, lista=rank.slice();
     while(resta>900&&lista.length){ const x=lista.shift(); if(tracks.some(y=>y.artist===x.t.artist)) continue; tracks.push(x.t); resta-=x.t.dur; }
     musElegirSet(lista.filter(x=>!tracks.some(y=>y.artist===x.t.artist)),resta).forEach(t=>tracks.push(t));
     tracks.forEach(t=>{ usados.add(t.id); porArtista[t.artist]=(porArtista[t.artist]||0)+1; });
-    if(!m.cierre) tracks.sort((a,b)=>a.bpm-b.bpm);
+    if(!m.cierre) tracks.sort((a,b)=>(a.bpm||(m.lo+m.hi)/2)-(b.bpm||(m.lo+m.hi)/2));
     return {nom:b.nom,lo:m.lo,hi:m.hi,seg:Math.round(need),tracks:tracks.map(t=>({artist:t.artist,title:t.title,bpm:t.bpm,dur:t.dur,url:t.url||null,id:t.id}))};
   });
   return {estilo,bloques};
@@ -304,7 +304,7 @@ function hxMusicaHtml(c){
   const estilos=Object.entries(MUS_ESTILOS);
   return `<section class="blk"><div class="blk-head"><div><h2>🎵 Playlist</h2><p>Canciones por bloque con la energía de cada parte. Toca una para abrirla en Spotify.</p></div><div class="acts"><button class="btn primary" data-action="hx-mus-spotify">Crear en mi Spotify</button><button class="btn ghost" data-action="hx-mus-copiar">Copiar lista</button></div></div>
     <div class="seg" style="margin-bottom:10px">${estilos.map(([k,e])=>`<button data-action="hx-mus" data-v="${k}" class="${m.estilo===k?"on":""}">${esc(e.nom)}</button>`).join("")}</div>
-    <div class="grid-cards">${m.bloques.filter(b=>b.tracks.length).map(b=>`<div class="mini-card"><span class="mini-lbl">${esc(b.nom)} · ${b.lo}–${b.hi} BPM</span><ol class="hx-tracks">${b.tracks.map(t=>`<li><a href="${esc(t.url||musSearchUrl(t))}" target="_blank" rel="noopener">${esc(t.artist)} — ${esc(t.title)}</a> <span class="hint num">${t.bpm} · ${musFmt(t.dur)}</span></li>`).join("")}</ol></div>`).join("")}</div></section>`;
+    <div class="grid-cards">${m.bloques.filter(b=>b.tracks.length).map(b=>`<div class="mini-card"><span class="mini-lbl">${esc(b.nom)} · ${b.lo}–${b.hi} BPM</span><ol class="hx-tracks">${b.tracks.map(t=>`<li><a href="${esc(t.url||musSearchUrl(t))}" target="_blank" rel="noopener">${esc(t.artist)} — ${esc(t.title)}</a> <span class="hint num">${t.bpm?t.bpm+" · ":""}${musFmt(t.dur)}</span></li>`).join("")}</ol></div>`).join("")}</div></section>`;
 }
 
 /* ---------- modo instructor: reloj según el bloque ---------- */

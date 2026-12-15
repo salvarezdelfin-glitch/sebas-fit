@@ -294,7 +294,7 @@ function armPickerExtra(S){
   let sug=[];
   if(e){
     const have=new Set(S.slots.map(s=>s.ref));
-    let pool=[]; try{ pool=armPoolPara(S); }catch(x){}
+    let pool=[]; try{ pool=(r.fmt&&fmAgregar(S,r))||armPoolPara(S); }catch(x){}
     sug=pool.filter(x=>!have.has(x.id)).map(x=>{ let sc=Math.random()*.8;
       if(x.sub&&x.sub===e.sub) sc+=3; if((x.f||0)===(e.f||0)) sc+=2; else if((x.f||0)>(e.f||0)) sc+=1; else sc-=2;
       if(x.eq===e.eq) sc+=2; if(x.pat!==e.pat) sc+=1; if(x.comp&&r.metodo==="fuerza") sc+=1; return {x,sc}; }).sort((a,b)=>b.sc-a.sc).slice(0,6).map(z=>z.x);

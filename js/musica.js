@@ -280,16 +280,17 @@ function musScore(t,mood,estilo,usados,recent){
 }
 function musArmar(r,estilo){
   estilo=estilo||"mix";
-  const pool=musUsuario().concat(MUS_CAT), usados=new Set(), recent=(state.historia&&state.historia.musica)||{};
+  const pool=musPool(), usados=new Set(), recent=(state.historia&&state.historia.musica)||{};
   const G=claseGuion(r); let fin=0;   // fin = hasta dónde llegan las canciones ya elegidas
   const porArtista={};   // variedad: máximo 2 canciones por artista en toda la clase
   const bloques=r.sections.map((S,bi)=>{
     const mood=Object.assign({},sectionMood(S,r)), need=G.bloques[bi].t1-fin;
     if(S.kind==="cool") mood.cierre=true;
+    mood.clase=r.metodo; mood.pos=(G.bloques[bi].t0+G.bloques[bi].t1)/2/G.total;   /* en qué momento de la clase cae: tus canciones van donde tú las pones */
     if(S.bk==="cierre") mood.cierre=true;
     const rank=pool.map(t=>({t,s:musScore(t,mood,estilo,usados,recent)-(porArtista[t.artist]||0)*2.5})).filter(x=>x.s>-50&&(porArtista[x.t.artist]||0)<2).sort((a,b)=>b.s-a.s);
     const tracks=musElegirSet(rank,mood.cierre?Math.max(need,150):need); tracks.forEach(t=>{ usados.add(t.id); fin+=t.dur; porArtista[t.artist]=(porArtista[t.artist]||0)+1; });
-    if(!mood.cierre&&S.kind!=="finisher") tracks.sort((a,b)=>a.bpm-b.bpm);   // dentro del bloque, de menos a más
+    if(!mood.cierre&&S.kind!=="finisher") tracks.sort((a,b)=>(a.bpm||(mood.lo+mood.hi)/2)-(b.bpm||(mood.lo+mood.hi)/2));   // dentro del bloque, de menos a más
     return {secId:S.id,nom:S.nom.replace(/^Bloque \d+ · /,""),lo:mood.lo,hi:mood.hi,en:mood.en,seg:Math.round(G.bloques[bi].dur),tracks:tracks.map(t=>Object.assign({},t))};
   });
   return {estilo,creada:Date.now(),bloques};
@@ -364,13 +365,13 @@ function musClick(a,t){
   if(a==="mu-regen-bloque"){ const m=musAsegurar(r), i=+t.dataset.i, nuevo=musArmar(r,m.estilo); const usados=new Set(m.bloques.flatMap((b,j)=>j===i?[]:b.tracks.map(x=>x.id)));
     m.bloques[i].tracks=nuevo.bloques[i].tracks.filter(x=>!usados.has(x.id)); render(); return true; }
   if(a==="mu-swap"){ const m=musAsegurar(r), b=m.bloques[+t.dataset.b], S=r.sections[+t.dataset.b], mood=Object.assign({},sectionMood(S,r)); if(S.bk==="cierre") mood.cierre=true;
-    const usados=new Set(musTodas(m).map(x=>x.id)), pool=musUsuario().concat(MUS_CAT);
+    const usados=new Set(musTodas(m).map(x=>x.id)), pool=musPool(), Gs=claseGuion(r), gs=Gs.bloques[+t.dataset.b]; mood.clase=r.metodo; mood.pos=(gs.t0+gs.t1)/2/Gs.total; if(S.kind==="cool") mood.cierre=true;
     const c=pool.map(x=>({x,s:musScore(x,mood,m.estilo,usados,(state.historia.musica||{}))})).filter(z=>z.s>-50).sort((p,q)=>q.s-p.s)[0];
     if(c){ b.tracks[+t.dataset.t]=Object.assign({},c.x); render(); } else toast("No hay otra canción con esa energía"); return true; }
   if(a==="mu-del"){ const m=musAsegurar(r); m.bloques[+t.dataset.b].tracks.splice(+t.dataset.t,1); render(); return true; }
   if(a==="mu-copiar"){ copyText(musTexto(r),"Lista copiada"); musRegistrarUso(r); return true; }
   if(a==="mu-crear-spotify"){ musCrearEnSpotify(r); return true; }
-  if(a==="mu-spot-conectar"){ const crudo=(document.getElementById("mu-cid").value||"").trim(), hallado=crudo.match(/[0-9a-f]{32}/i), id=hallado?hallado[0].toLowerCase():crudo; if(!crudo){ toast("Pega tu Client ID"); return true; } if(!/^[0-9a-f]{32}$/i.test(id)){ toast("Eso no es el Client ID: búscalo en Settings de tu app en developer.spotify.com (32 letras y números, sin prefijo)"); return true; }
+  if(a==="mu-spot-conectar"){ const inp=document.getElementById("mu-cid"), crudo=((inp?inp.value:musSpotEstado().clientId)||"").trim(), hallado=crudo.match(/[0-9a-f]{32}/i), id=hallado?hallado[0].toLowerCase():crudo; if(!crudo){ toast("Pega tu Client ID"); return true; } if(!/^[0-9a-f]{32}$/i.test(id)){ toast("Eso no es el Client ID: búscalo en Settings de tu app en developer.spotify.com (32 letras y números, sin prefijo)"); return true; }
     (Vault.data.sf.spotify=Vault.data.sf.spotify||{}).clientId=id; touch(); musSpotAuth(); return true; }
   if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; delete (Vault.data.sf.spotify||{}).refresh; touch(); render(); toast("Spotify desconectado"); return true; }
   return false;
@@ -381,7 +382,7 @@ function musClick(a,t){
    Conexión PKCE desde el navegador; se registra una app gratuita en developer.spotify.com
    y se pega el Client ID en Ajustes una sola vez.
    ============================================================ */
-const SPOT_SCOPES="playlist-modify-private playlist-modify-public";
+const SPOT_SCOPES="playlist-modify-private playlist-modify-public user-library-read playlist-read-private playlist-read-collaborative user-top-read";
 function musRedirect(){ return location.origin+location.pathname.replace(/index\.html$/,""); }   /* siempre la misma dirección registrada en Spotify */
 function musSpotEstado(){
   const sp=(Vault.data&&Vault.data.sf.spotify)||{}, cid=sp.clientId||"", tok=musTok()||!!sp.refresh;   /* con la llave guardada queda conectado en todos tus equipos */
@@ -405,10 +406,10 @@ async function musSpotRetorno(){
     const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:musRedirect(),client_id:cid,code_verifier:p.ver})});
     const j=await r.json(); if(!r.ok) throw new Error(j.error_description||j.error||"error");
     musGuardarTok(j); lsDel("sbf_spot_pkce");
-    toast("Spotify conectado ✔"); return true;
+    toast("Spotify conectado ✔"); if(p.pend){ state.screen="playlists"; setTimeout(mmAnalizar,300); } return true;
   }catch(e){ toast("Spotify: "+e.message); return false; }
 }
-function musGuardarTok(j){ lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); if(j.refresh_token){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.refresh=j.refresh_token; touch(); } }
+function musGuardarTok(j){ if(j.scope){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.scope=j.scope; touch(); } lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); if(j.refresh_token){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.refresh=j.refresh_token; touch(); } }
 /* renueva solo la sesión con la llave guardada (sincronizada y cifrada en tu bóveda): no hay que volver a conectar */
 async function musRenovar(){
   const sp=(Vault.data&&Vault.data.sf.spotify)||{}; if(!sp.refresh||!sp.clientId) return null;

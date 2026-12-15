@@ -183,7 +183,7 @@ function enterApp(){
   document.getElementById("appRoot").classList.add("on");
   hydrateSculpt(); armRegistrarCustom(); aprRegistrarGuardado(); musAplicarDur(); ARMS=null; state.screen=SOLO_FIN?"finanzas":"hoy"; render();
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // pide que el navegador no borre los datos
-  musSpotRetorno().then(ok=>{ if(ok){ state.screen="ajustes"; render(); } });
+  musSpotRetorno().then(ok=>{ if(ok){ if(state.screen!=="playlists") state.screen="ajustes"; render(); } });
 }
 function authMsg(text,kind){ const el=document.getElementById("auth-msg"); el.textContent=text||""; el.className="auth-msg"+(text?" "+(kind||"err"):""); }
 document.getElementById("lock-form").addEventListener("submit",async ev=>{

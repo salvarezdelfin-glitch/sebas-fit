@@ -28,6 +28,7 @@ const FZ_RIR={P:"deja 1–2 repeticiones en reserva",S:"deja 2 en reserva",A:"ll
 function fSlot(s,r){
   const ob=objetivoOf(r.objetivo);
   if(s.pir){ const nums=String(s.pir).match(/\d+/g).map(Number); return {sets:s.sets||nums.length,rep:s.pir,mid:nums.reduce((a,b)=>a+b,0)/nums.length,rest:s.rest||r.descanso,rol:s.rol||null,pir:true}; }
+  const e0=byId[s.ref]; if(s.rep&&e0&&(e0.pat==="iso"||/farmers|suitcase/.test(s.ref))){ const c=e0.b==="core"||/farmers|suitcase/.test(s.ref); return {sets:s.sets||r.series,rep:c?"30–40":"20–30",mid:c?11:8,rest:s.rest||r.descanso,rol:s.rol||null,seg:true}; }   /* planchas, sostenes y caminatas van por tiempo, no por repeticiones */
   const rep=s.rep||null, lo=rep?rep[0]:null, hi=rep?rep[1]:null;
   return {sets:s.sets||r.series, rep:rep?(lo===hi?String(lo):lo+"–"+hi):r.rango, mid:rep?(lo+hi)/2:ob.mid, rest:s.rest||r.descanso, rol:s.rol||null};
 }
@@ -178,7 +179,7 @@ function fzComprimir(r,objSeg){
     ()=>{ let c=false; const pesado=r.objetivo==="pesada"||r.objetivo==="muypesada"; work.forEach(S=>S.slots.forEach(x=>{ const piso=pesado&&x.rol==="P"?75:pesado&&x.rol==="S"?50:30, n=Math.max(piso,Math.round(x.rest*0.8/5)*5); if(n<x.rest){ x.rest=n; c=true; } })); return c; },   /* en clases pesadas el descanso del principal no se sacrifica */
     ()=>{ let c=false; const min=FZ_TEMA&&FZ_TEMA.id==="cluster"?4:3; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="P"&&x.sets>min){ x.sets--; c=true; } })); return c; },   /* un 5×5 no se vuelve 3×5 por falta de tiempo */
     ()=>{ if(prep&&prep.slots.length>3){ prep.slots.pop(); return true; } if(fin&&fin.slots.length>2){ fin.slots.pop(); return true; } return false; },
-    ()=>{ let c=false; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="S"&&x.sets>2){ x.sets--; c=true; } })); return c; },
+    ()=>{ let c=false; work.forEach(S=>S.slots.forEach(x=>{ if(x.rol==="S"&&x.sets>3){ x.sets--; c=true; } })); return c; },
     // último recurso: quitar el último ejercicio (o biserie) del bloque más largo, dejando al menos dos ejercicios
     ()=>{ const B=work.slice().sort((a,b)=>fzSecSeg(b,r)-fzSecSeg(a,r))[0]; if(!B||B.slots.length<=2) return false; const x=B.slots[B.slots.length-1];
       if(x.par){ const id=x.par, quedan=B.slots.filter(q=>q.par!==id); if(quedan.length>=2) B.slots=quedan; else { B.slots.pop(); B.slots.forEach(q=>{ if(q.par===id) delete q.par; }); } } else B.slots.pop(); return true; }

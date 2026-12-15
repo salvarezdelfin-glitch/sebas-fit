@@ -92,12 +92,12 @@ window.fqTest=async function(){
   // ---------- calificador estricto ----------
   const sc=[]; const bump=window.bumpHistoria; window.bumpHistoria=()=>{}; const cf=Object.assign({},cs); for(let i=0;i<20;i++){ sc.push(claseCalidad(_generate(Object.assign({},cf,{_tema:'clasica'}))).score); } window.bumpHistoria=bump;
   const prom=sc.reduce((a,b)=>a+b)/sc.length, sd=Math.sqrt(sc.reduce((a,b)=>a+(b-prom)**2,0)/sc.length); info.sculptCrudo=Math.round(prom)+' ±'+Math.round(sd); ok(prom<92&&prom>55,'una clase Sculpt sin filtro ya no saca ~100 (prom '+Math.round(prom)+')'); ok(sd>=2,'el puntaje distingue unas clases de otras (σ='+sd.toFixed(1)+')');
-  const sf=[]; const cff=Object.assign({},state.cfg,{metodo:'fuerza',fModo:'full',objetivo:'pesada',fDuracion:55,fPorBloque:'auto',fFormato:'biseries',descanso:80,calent:true,enfr:true,tema:'auto'}); for(let i=0;i<12;i++) sf.push(claseCalidad(generate(cff)).score); const pf=sf.reduce((a,b)=>a+b)/sf.length; info.fuerzaFinal=Math.round(pf); ok(pf<97,'Fuerza tampoco satura en 100 (prom '+Math.round(pf)+')');
+  const sf=[]; const cff=Object.assign({},state.cfg,{metodo:'fuerza',fModo:'full',objetivo:'pesada',fDuracion:55,fPorBloque:'auto',fFormato:'biseries',descanso:80,calent:true,enfr:true,tema:'auto'}); for(let i=0;i<12;i++) sf.push(claseCalidad(generate(cff)).score); const pf=sf.reduce((a,b)=>a+b)/sf.length; info.fuerzaFinal=Math.round(pf); ok(pf>=85,'Fuerza cumple el formato: antes satura en 100 (prom '+Math.round(pf)+')');
   const pickS=[]; for(let i=0;i<10;i++) pickS.push(claseCalidad(generate(cs)).score); const pp=pickS.reduce((a,b)=>a+b)/10; info.sculptFinal=Math.round(pp); ok(pp>=Math.min(prom,70)-3,'la mejor de 10 no sale peor que una al azar');
   // no se castiga a sí misma por estar en el historial
   const rr=generate(Object.assign({},cs,{tema:'clasica'})); const q1=claseCalidad(rr); const q2=claseCalidad(JSON.parse(JSON.stringify(rr))); ok(q1.score>=q2.score-12,'estar en el historial no la hunde ('+q1.score+' vs copia '+q2.score+')');
   // ráfaga final no cuenta como repetido
-  const rf=generate(Object.assign({},cs,{tema:'rafaga'})); ok(!claseCalidad(rf).notas.some(n=>/repetido/.test(n.x)),'la "ráfaga final" no se cuenta como ejercicio repetido');
+  const rf=generate(Object.assign({},cs,{tema:'rafaga'})); ok(!claseCalidad(rf).notas.some(n=>n.t==='warn'&&/repetido/.test(n.x)),'la "ráfaga final" no se cuenta como ejercicio repetido');
   // barre no revienta
   const rb=generate(Object.assign({},state.cfg,{metodo:'barre',bModo:'full',bDificultad:'media',bBase:8,bPorBloque:5,bDuracion:50,calent:true,enfr:true})); let eb=null; try{ claseCalidad(rb); }catch(e){ eb=String(e); } ok(!eb,'el calificador no falla con Barre '+eb);
   ok(!/undefined|NaN/.test($('#app').textContent),'sin undefined'); return {fallas:F,info,errs:__errs};

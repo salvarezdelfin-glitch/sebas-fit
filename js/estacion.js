@@ -311,7 +311,7 @@ function estBloque(kind,idx,ctx,used){
   const add=(step,side)=>{ sec.slots.push(estSlot(step,ctx,side)); if(side!=="B") ctx.noms.add(estNomKey(step)); };
   const libre=e=>!ctx.noms.has(estNomKey(e));   // nada se repite dentro de la misma clase
   if(kind==="up"){
-    const triosIds=[...new Set(LIB.filter(e=>e.anchor&&e.anchor.indexOf("up_s_")===0).map(e=>e.anchor))].filter(a=>!used.has(a));
+    const triosIds=[...new Set(LIB.filter(e=>e.anchor&&e.anchor.indexOf("up_s_")===0).map(e=>e.anchor))].filter(a=>!used.has(a)&&(a!=="up_s_brazos"||ctx.upHecho||(ctx.sizeBlk&&ctx.sizeBlk.up==="L")));   /* si solo hay un trío de pie, trabaja hombro o espalda, como en tus clases */
     if(!ctx.upHecho){
       // primer bloque de tren superior: bajas a plancha, trabajas, hold, subes a pie y sigues de pie
       const ent=estPick(LIB.filter(e=>e.anchor==="up_ent"),1)[0], pl=estPick(LIB.filter(e=>e.anchor==="up_pl"&&libre(e)),1)[0], hold=estPick(LIB.filter(e=>e.anchor==="up_hold"&&libre(e)),1)[0], reg=estPick(LIB.filter(e=>e.anchor==="up_reg"),1)[0];

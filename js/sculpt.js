@@ -738,12 +738,12 @@ function schemeText(rs,routine,kind){
   if(kind==="prep"){ const q=(typeof prepQ==="function")?prepQ(rs.ref,"prep"):null; return q?{n:q,u:"",tempo:""}:{n:"8–10",u:"reps de activación",tempo:""}; }
   if(kind==="cool"){ const q=(typeof prepQ==="function")?prepQ(rs.ref,"cool"):null; return q?{n:q,u:"",tempo:""}:{n:"20–30",u:"s de sostén",tempo:""}; }
   if(routine.metodo==="fuerza" && (kind==="work")){
-    if(routine.v2){ const f=fSlot(rs,routine); return {n:f.pir?f.rep:`${f.sets} × ${f.rep}`,u:`reps · descanso ${f.rest} s`,tempo:rs.tempo?("tempo "+rs.tempo):"",strength:true,rol:f.rol}; }
+    if(routine.v2){ const f=fSlot(rs,routine); return {n:f.pir?f.rep:`${f.sets} × ${f.rep}`,u:`${f.seg?"s":"reps"} · descanso ${f.rest} s`,tempo:rs.tempo?("tempo "+rs.tempo):"",strength:true,rol:f.rol}; }
     return {n:`${routine.series} × ${routine.rango}`,u:"reps",tempo:rs.tempo?("tempo "+rs.tempo):"",strength:true};
   }
   if(kind==="cardioFin"){
     const p=routine.sections.find(x=>x.kind==="cardioFin").protocolo;
-    return {n:`${p.work} s`,u:`trabajo / ${p.rest} s · ${p.rondas} rondas`,tempo:""};
+    return {n:`${p.work} s`,u:`trabajo / ${p.rest} s · ${p.rondas===1?"1 vuelta":p.rondas+" rondas"}`,tempo:""};
   }
   if(routine.metodo==="barre"){
     const b=rs.base||routine.base||16;
@@ -871,7 +871,7 @@ function viewInicio(){
     <header class="hero">
       <span class="eyebrow">Planificador de clases</span>
       <h1>Tres clases,<br>un estudio<span class="o">.</span></h1><!-- Sculpt · Fuerza · Barre -->
-      <p><b>Sculpt</b>: estaciones en capas (entrada, hold, pulsos, liga, a la falla), conteo en 8, reto final y cierre. <b>Fuerza</b>: por patrón de movimiento, series con descanso, cierra con cardio. <b>Barre</b>: ballet, pulsos y sostenes en 8, continua, termina estirando. Elige una y genera la rutina + el brief de playlist.</p>
+      <p><b>Sculpt</b>: estaciones en capas (entrada, hold, pulsos, liga, a la falla), superior, pierna pesada y glúteo. <b>Fuerza</b>: hombro, brazos, pecho y espalda, pierna y cardio. <b>Barre</b>: brazos, muslos y glúteo. Las tres: 3 bloques de 6, cuentas 8 · 10 · 12 · 8, abdomen, 1 minuto de reto y estiramiento. Elige una y genera la rutina + el brief de playlist.</p>
     </header>
 
     <div class="setup">
@@ -939,6 +939,9 @@ function viewInicio(){
     </div>
   </div>`;
 }
+/* las tres duraciones de tus clases; si una plantilla vieja trae otra, también se muestra */
+function durOpts(cur,act){ const v=[45,55,60]; if(!v.includes(Number(cur))) v.unshift(Number(cur)); return v.map(d=>`
+        <button class="opt ${Number(cur)===d?'on':''}" data-action="${act}" data-v="${d}"><span class="t">${d} min</span><span class="d">máximo, sin pasarse</span></button>`).join(""); }
 function sculptParams(c){
   return `
   <div class="field">
@@ -953,24 +956,19 @@ function sculptParams(c){
   <div class="field">
     <label class="lbl"><span class="eyebrow">3 · Duración</span></label>
     <div class="opt-row">
-      ${Object.keys(DURACIONES).map(d=>`
-        <button class="opt ${String(c.duracion)===d?'on':''}" data-action="set-dur" data-v="${d}">
-          <span class="t">${d} min</span><span class="d">${DURACIONES[d].nota}</span>
-        </button>`).join("")}
+      ${durOpts(c.duracion,"set-dur")}
     </div>
   </div>
   <div class="panel">
     <div class="field" style="gap:14px">
       <label class="lbl"><span class="eyebrow">Estilo de clase</span></label>
       <div class="seg"><button data-action="set-estilo" data-v="estacion" class="${(c.estilo||"estacion")==="estacion"?'on':''}">Estaciones · como tus clases</button><button data-action="set-estilo" data-v="lista" class="${c.estilo==="lista"?'on':''}">Lista de ejercicios</button></div>
-      ${(c.estilo||"estacion")==="estacion"?`<p class="hint">🧠 Sigue tu formato: ${esc(aprResumen())}. <button class="link-btn" data-action="go" data-screen="formato">Ver o enseñar mi formato →</button></p><p class="hint"><b>Estaciones</b>: cada bloque es una posición trabajada en capas — entrada, hold, pulsos, liga, variante y hold a la falla. Glúteo con <b>Lado A</b> completo y luego <b>Lado B</b>, abdomen con 4 movimientos distintos, <b>Reto final</b> y <b>Cierre</b> con relajación. Material: mancuernas, silla o cubo, liga y polainas.</p>`
+      ${(c.estilo||"estacion")==="estacion"?`<p class="hint">🧠 Sigue tu formato: ${esc(aprResumen())}. <button class="link-btn" data-action="go" data-screen="formato">Ver o enseñar mi formato →</button></p><p class="hint"><b>Tu formato:</b> 3 bloques de 6 · core fluido de 3 a 6 · 1 minuto de reto a tope · estiramiento. Orden: tren superior, pierna pesada en el 2.º y glúteo en el piso.</p>`
       :`<div class="seg">${[4,5,6].map(n=>`<button data-action="set-porbloque" data-v="${n}" class="${c.porBloque===n?'on':''}">3 bloques × ${n}</button>`).join("")}</div>
       <p class="hint">Formato anterior: <b>3 bloques de 6</b> ejercicios sueltos en mat.</p>`}
       <label class="lbl" style="margin-top:4px"><span class="eyebrow" style="color:var(--muted)">Tema de la clase</span></label>
       ${temaSegHtml(c)}
-      <label class="lbl" style="margin-top:4px"><span class="eyebrow" style="color:var(--muted)">Sistema de repeticiones</span></label>
-      <div class="seg">${[8,10,12].map(b=>`<button data-action="set-base" data-v="${b}" class="${c.base===b?'on':''}">Bloques de ${b}</button>`).join("")}</div>
-      <p class="hint">Cada serie se cuenta en bloques de <b>${c.base}</b> — reps, pulsos o tempos en iso. Por defecto <b>8</b>.</p>
+      <p class="hint"><b>Tus cuentas:</b> 8 · 10 · 12 · 8 ejercicio por ejercicio; los pulsos van en múltiplos de 8.</p>
     </div>
   </div>`;
 }
@@ -989,22 +987,14 @@ function fuerzaParams(c){
   <div class="field">
     <label class="lbl"><span class="eyebrow">3 · Duración</span></label>
     <div class="opt-row">
-      ${[30,45,55,65].map(d=>`
-        <button class="opt ${c.fDuracion===d?'on':''}" data-action="set-fdur" data-v="${d}">
-          <span class="t">${d} min</span><span class="d">${d===30?'express':d===45?'directo':d===55?'estándar':'completa'}</span>
-        </button>`).join("")}
+      ${durOpts(c.fDuracion,"set-fdur")}
     </div>
   </div>
   <div class="panel">
     <div class="field" style="gap:14px">
       <label class="lbl"><span class="eyebrow">Estructura</span></label>
-      <div class="seg">${["auto",2,3,4,5].map(n=>`<button data-action="set-fporbloque" data-v="${n}" class="${String(c.fPorBloque)===String(n)?'on':''}">${n==="auto"?"Automático (según la duración)":"3 bloques × "+n}</button>`).join("")}</div>
-      <p class="hint">Fuerza va por patrón: <b>Empuje · Tracción · Tren inferior</b> (o Rodilla · Bisagra · Accesorio). Cada bloque: ejercicio <b>principal pesado</b>, <b>secundario</b> y <b>accesorio</b>, con series, repeticiones y descanso propios; el número de ejercicios se ajusta a la duración que elijas.</p>
-      <label class="lbl" style="margin-top:4px"><span class="eyebrow" style="color:var(--muted)">Tema de la clase</span></label>
-      ${temaSegHtml(c)}
-      <label class="lbl" style="margin-top:4px"><span class="eyebrow" style="color:var(--muted)">Formato de series</span></label>
-      <div class="seg">${[["recto","Series rectas"],["biseries","Biseries (descanso activo)"]].map(([k,l])=>`<button data-action="set-fformato" data-v="${k}" class="${(c.fFormato||"recto")===k?'on':''}">${l}</button>`).join("")}</div>
-      <p class="hint">${(c.fFormato||"recto")==="biseries"?"El principal va en series rectas; el secundario y los accesorios se hacen en <b>biseries</b>: alternas A y B sin descanso entre ellos y descansas al terminar los dos. Caben más ejercicios en el mismo tiempo.":"Cada ejercicio con todas sus series y su descanso antes de pasar al siguiente."}</p>
+      <p class="hint"><b>Tu formato:</b> 3 bloques de 6 · core fluido de 3 a 6 · 1 minuto de reto a tope · estiramiento. Tren superior siempre en tu orden: hombro, bíceps y tríceps, pecho, espalda. Luego pierna y cardio si es full body. Van en biseries de 2 a 3 series para que quepan los 6.</p>
+      <p class="hint"><b>Tus series:</b> 8 · 10 · 12 · 8 repeticiones. Las 4 series completas en todos los ejercicios, en biseries.</p>
       <label class="lbl" style="margin-top:4px"><span class="eyebrow" style="color:var(--muted)">Descanso entre series</span></label>
       <div class="seg">${[45,60,90,120].map(d=>`<button data-action="set-descanso" data-v="${d}" class="${c.descanso===d?'on':''}">${d} s</button>`).join("")}</div>
     </div>
@@ -1015,10 +1005,7 @@ function barreParams(c){
   <div class="field">
     <label class="lbl"><span class="eyebrow">2 · Duración</span></label>
     <div class="opt-row">
-      ${[35,50,60].map(d=>`
-        <button class="opt ${c.bDuracion===d?'on':''}" data-action="set-bdur" data-v="${d}">
-          <span class="t">${d} min</span><span class="d">${d===35?'express':d===50?'estándar':'completa'}</span>
-        </button>`).join("")}
+      ${durOpts(c.bDuracion,"set-bdur")}
     </div>
   </div>
   <div class="field">
@@ -1026,31 +1013,28 @@ function barreParams(c){
     <div class="opt-row">
       ${Object.entries(BARRE_DIF).map(([k,d])=>`
         <button class="opt ${c.bDificultad===k?'on':''}" data-action="set-bdificultad" data-v="${k}">
-          <span class="t">${d.nom}</span><span class="d">${d.desc} · ${d.bBase} cuentas</span>
+          <span class="t">${d.nom}</span><span class="d">${d.desc}</span>
         </button>`).join("")}
     </div>
   </div>
   <div class="panel">
     <div class="field" style="gap:14px">
       <label class="lbl"><span class="eyebrow">Estructura</span></label>
-      <p class="hint">Barre por bloques: <b>Brazos · Muslos en la barra · Glúteos · Abdomen</b>, encadenados sin pausa. La barra la hace el cubo o la pared. Termina estirando en el mat.</p>
-      <p class="hint">Pulsos y sostenes en cuentas de <b>${c.bBase}</b> — trabaja al fallo, "hasta que tiemble". Por defecto <b>8</b>.</p>
+      <p class="hint"><b>Tu formato:</b> 3 bloques de 6 · core fluido de 3 a 6 · 1 minuto de reto a tope · estiramiento. Orden: brazos, muslos en la barra y glúteos.</p>
+      <p class="hint"><b>Tus cuentas:</b> 8 · 10 · 12 · 8 ejercicio por ejercicio, dos vueltas por bloque.</p>
     </div>
   </div>`;
 }
 function previewCounts(c){
   if(c.metodo==="fuerza"){
     const ob=objetivoOf(c.objetivo);
-    return `≈ <b>${c.fDuracion}</b> min · ${c.fPorBloque==="auto"?"ejercicios según la duración":"<b>"+c.fPorBloque*3+"</b> ejercicios"} · principal ${ob.series} × ${ob.rango} · +cardio`;
+    return `≈ <b>${c.fDuracion}</b> min · <b>3 bloques de ${c.fDuracion<=35?4:6}</b> + core + reto + estiramiento`;
   }
   if(c.metodo==="barre"){
-    const nb=MODES.barre[c.bModo].secs.length;
-    let ej=c.bPorBloque*nb; if(c.calent)ej+=4; if(c.enfr)ej+=4;
-    return `≈ <b>${c.bDuracion}</b> min · <b>${ej}</b> ejercicios · ${barreDifOf(c.bDificultad).nom} · cuentas de ${c.bBase}`;
+    return `≈ <b>${c.bDuracion}</b> min · <b>3 bloques de ${c.bDuracion<=40?4:6}</b> + core + reto · ${barreDifOf(c.bDificultad).nom} · 8 · 10 · 12 · 8`;
   }
   if((c.estilo||"estacion")==="estacion"){
-    const nb=((c.duracion<=30?EST_MODOS_S:EST_MODOS)[c.modo]||EST_MODOS.full).length;
-    return `≈ <b>${c.duracion}</b> min · <b>${nb}</b> estaciones + reto final${c.enfr?" + cierre":""} · ${nivelOf(c.nivel).nom} · base ${c.base}`;
+    return `≈ <b>${c.duracion}</b> min · <b>3 bloques de ${c.duracion<=35?4:6}</b> + core + reto · ${nivelOf(c.nivel).nom} · base ${c.base}`;
   }
   let ej=c.porBloque*3+2;
   if(c.calent)ej+=4; if(c.enfr)ej+=4;
@@ -1061,7 +1045,7 @@ function previewCounts(c){
 function viewPlanner(){
   const r=state.routine, esF=r.metodo==="fuerza", esB=r.metodo==="barre";
   const mode=MODES[r.metodo][esF?r.fModo:esB?r.bModo:r.modo];
-  const nWork=r.sections.filter(s=>s.kind==="work").length;
+  const nWork=r.sections.filter(s=>s.kind==="work"||(r.fmt&&s.kind==="cardioFin")).length;
   const pl=playlistFor(r), brief=playlistBrief(r), est=estimateMinutes(r);
   let gi=0, un=0;
   return `
@@ -1075,7 +1059,7 @@ function viewPlanner(){
             <span class="chip solid" style="color:${metodoColor(r.metodo)};border-color:${metodoColor(r.metodo)};background:transparent">${mode.nom}</span>
             ${esF?`
               <span class="chip">${objetivoOf(r.objetivo).nom}</span>
-              <span class="chip">${r.v2?'principal '+r.series+' × '+r.rango:r.series+' series'}</span>
+              <span class="chip">${r.v2?(r.fmt?'series 8 · 10 · 12 · 8':'principal '+r.series+' × '+r.rango):r.series+' series'}</span>
               <span class="chip">${r.v2?nWork+' bloques · '+r.sections.filter(s=>s.kind==="work").reduce((a,s)=>a+s.slots.length,0)+' ejercicios':nWork+' × '+r.porBloque}</span>
               ${r.v2?'':`<span class="chip">descanso ${r.descanso}s</span>`}
             `:esB?`
@@ -1296,7 +1280,7 @@ function modalEdit(md){
   const S=state.routine.sections.find(x=>x.id===md.sec);
   const s=S.slots.find(x=>x.uid===md.uid), rs=resolve(s);
   const base=s.base||state.routine.base;
-  if(s.q&&state.routine.estilo==="estacion") return modalEditPaso(S,s,rs);
+  if(s.q) return modalEditPaso(S,s,rs);
   return modalShell("Editar ejercicio",`
     <div style="font-family:var(--f-display);font-weight:600;font-size:22px">${esc(rs.nom)}</div>
     <div class="kv" style="color:var(--muted);font-size:12px;margin:4px 0 16px">${esc(byId[s.ref].cue)}</div>
@@ -1331,6 +1315,7 @@ function modalPicker(md){
     const sd=secDef(MODES.sculpt[r.modo].secs,S);
     pool=sd?sculptPool(sd,new Set()):LIB.filter(e=>e.b===(S.tag==='up'?'upper':S.tag==='low'?'lower':'core'));
   }
+  const fp=r.fmt?fmAgregar(S,r):null; if(fp) pool=fp;
   if(r.estilo==="estacion") pool=estPickerPool(S,pool);
   const have=new Set(S.slots.map(s=>s.ref));
   return modalShell("Añadir a "+S.nom,`
@@ -1820,15 +1805,16 @@ function swapSlot(secId,u){
   else { const sd=secDef(MODES.sculpt[r.modo].secs,S); pool=sd?sculptPool(sd,new Set()):LIB.filter(e=>e.b===byId[s.ref].b); }
   const inUse=new Set(r.sections.flatMap(x=>x.slots.map(z=>z.ref)));
   if(r.estilo==="estacion"&&byId[s.ref].q){ const st=estSwapPool(S,s); if(st.length) pool=st; }
+  if(r.fmt){ const fp=fmCambio(S,s,r); if(fp&&fp.length) pool=fp; const e0=byId[s.ref]; if(!(e0.q&&e0.q.t==="trans")){ const mp=pool.filter(e=>fmPos(e)===fmPos(e0)&&(S.kind!=="work"||r.metodo!=="fuerza"||(e0.lado||!e.lado)&&(fmLento(e0)||!fmLento(e)))); if(mp.length) pool=mp; } }
   let cand=shuffle(pool).find(e=>!inUse.has(e.id)) || shuffle(pool).find(e=>e.id!==s.ref);
   if(!cand)return;
   const i=S.slots.findIndex(x=>x.uid===u); const old=S.slots[i]; if(r.estilo==="estacion") aprSenal("cambio",old.ref,cand.id);
-  S.slots[i]=(cand.q&&r.estilo==="estacion")?estSlot(cand,{base:r.base||8,dif:r.nivel},old.side):slot(cand);
-  if(r.v2&&old.rol) Object.assign(S.slots[i],{rol:old.rol,sets:old.sets,rep:old.rep,rest:old.rest}); reTrans(); render();
+  S.slots[i]=cand.q?estSlot(cand,{base:r.base||8,dif:r.nivel},old.side):slot(cand);
+  if(r.v2&&old.rol) Object.assign(S.slots[i],{rol:old.rol,sets:old.sets,rep:old.rep,rest:old.rest,g:old.g,par:old.par}); if(r.fmt) fmTrasCambio(r,S,S.slots[i],old); reTrans(); render();
 }
 function addPicked(secId,exId){ const r=state.routine, S=r.sections.find(x=>x.id===secId), ex=byId[exId]; if(r.estilo==="estacion") aprSenal("agrego",exId);
-  const nx=ex.q&&r.estilo==="estacion"?estSlot(ex,{base:r.base||8,dif:r.nivel}):slot(ex); if(r.v2&&r.metodo==="fuerza"&&S.kind==="work") Object.assign(nx,fzDefecto(r));
-  S.slots.push(nx); reTrans(); closeModal(); render(); }
+  const nx=ex.q?estSlot(ex,{base:r.base||8,dif:r.nivel}):slot(ex); if(r.v2&&r.metodo==="fuerza"&&S.kind==="work") Object.assign(nx,fzDefecto(r));
+  S.slots.push(nx); if(r.fmt) fmTrasCambio(r,S,nx,null); reTrans(); closeModal(); render(); }
 function setSlotField(f,v,silent){ const md=state.modal, {s}=findSlot(md.sec,md.uid); if(!s)return; s[f]=v; if(!silent)renderOverlay(); }
 function recomputeAndRender(){ reTrans(); render(); }
 function closeModal(){ state.modal=null; renderOverlay(); }
@@ -1873,13 +1859,13 @@ function routineText(r,incluirPlaylist){
   const esF=r.metodo==="fuerza", esB=r.metodo==="barre";
   const mode=MODES[r.metodo][esF?r.fModo:esB?r.bModo:r.modo];
   const est=estimateMinutes(r);
-  const nWork=r.sections.filter(s=>s.kind==="work").length;
+  const nWork=r.sections.filter(s=>s.kind==="work"||(r.fmt&&s.kind==="cardioFin")).length;
   let out=`${r.nombre}\n`;
   if(r.temaNom&&r.tema!=="clasica") out+=`Tema: ${r.temaNom} — ${r.temaDesc||""}\n`;
   if(typeof cicloTextoRutina==="function") out+=cicloTextoRutina(r);
-  out+= esF ? (r.v2?`${objetivoOf(r.objetivo).nom} · ${nWork} bloques · principal ${r.series} × ${r.rango} · ~${est} min`:`${objetivoOf(r.objetivo).nom} · ${r.series} series · descanso ${r.descanso}s · ~${est} min reales`)+`\n`
-       : esB ? `${barreDifOf(r.bDificultad).nom} · ${nWork} bloques × ${r.porBloque} · pulsos y sostenes en cuentas de ${r.base} · ~${est} min reales\nClase fluida: encadena sin pausa, de pie → piso. La barra la hace el cubo o la pared. Termina estirando.\n`
-       : r.estilo==="estacion" ? `${nivelOf(r.nivel).nom} · ${nWork} estaciones + reto final · base ${r.base} · ~${est} min\n${(r.material&&r.material.length)?"Material: "+r.material.join(", ")+"\n":""}`
+  out+= esF ? (r.v2?`${objetivoOf(r.objetivo).nom} · ${nWork} bloques · ${r.fmt?"series de "+FM_CUENTA.join(" · "):"principal "+r.series+" × "+r.rango} · ~${est} min`:`${objetivoOf(r.objetivo).nom} · ${r.series} series · descanso ${r.descanso}s · ~${est} min reales`)+`\n`
+       : esB ? `${barreDifOf(r.bDificultad).nom} · ${nWork} bloques × ${r.porBloque} · cuentas 8 · 10 · 12 · 8 · ~${est} min reales\nClase fluida: encadena sin pausa, de pie → piso. La barra la hace el cubo o la pared. Termina estirando.\n`
+       : r.estilo==="estacion" ? `${nivelOf(r.nivel).nom} · ${nWork} bloques${r.fmt?" de "+r.porBloque+" + core":""} + reto final · ${r.fmt?"cuentas "+FM_CUENTA.join(" · "):"base "+r.base} · ~${est} min\n${(r.material&&r.material.length)?"Material: "+r.material.join(", ")+"\n":""}`
        : `${nivelOf(r.nivel).nom} · ${nWork} bloques × ${r.porBloque} · ${r.vueltas} vueltas · base ${r.base} · ~${est} min reales\nClase fluida: de pie → piso, sin volver a subir. Termina en el mat.\n`;
   r.sections.forEach(S=>{
     out+=`\n${S.nom.toUpperCase()}\n`;

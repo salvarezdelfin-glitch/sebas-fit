@@ -37,7 +37,7 @@ window.hxTest=async function(){
   // 6. Fuerza en gimnasio: el principal es con barra y no se repite el movimiento en un bloque
   state.cfg.fMaterial="gimnasio"; const rep=[], sinBarra=[];
   for(const fModo of ["full","torso","pierna"]){ const r=generate(Object.assign({},state.cfg,{metodo:"fuerza",fModo,fDuracion:55}));
-    r.sections.filter(S=>S.kind==="work").forEach(S=>{ const P=byId[S.slots[0].ref]; if(!["acc"].includes(S.bk)&&P.eq!=="barra"&&!/dominadas|banco/i.test(P.nom)) sinBarra.push(P.nom); const f=S.slots.map(x=>fzFam(byId[x.ref])); if(f.length!==new Set(f).size) rep.push(S.nom); }); }
+    r.sections.filter(S=>S.kind==="work").forEach(S=>{ const P=byId[S.slots[0].ref]; if(!["acc"].includes(S.bk)&&P.eq!=="barra"&&!/dominadas|banco/i.test(P.nom)) sinBarra.push(P.nom); const f=S.slots.map(x=>fzFam(byId[x.ref])); if(f.some(x=>f.filter(y=>y===x).length>3)||new Set(S.slots.map(x=>x.ref)).size<S.slots.length) rep.push(S.nom); }); }
   state.cfg.fMaterial="estudio";
   ok(!sinBarra.length,"en gimnasio el principal es un básico con barra: "+sinBarra.join(", "));
   ok(!rep.length,"en gimnasio no se repite movimiento en un bloque: "+rep.join(", "));

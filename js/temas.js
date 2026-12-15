@@ -8,9 +8,9 @@ const TEMAS_SCULPT=[
   {id:"clasica",nom:"Clásica",desc:"Tu formato de siempre",peso:1.4,m:{hold:1,pul:1,reps:1},orden:[["up","leg","glu","abs"]],mood:0},
   {id:"pulsos",nom:"Quema de pulsos",desc:"Más pulsos, holds cortos y una ráfaga final en pierna",peso:1,m:{hold:.7,pul:1.5,reps:1.15},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:6,nota:{pulsos:"Ráfaga: sin pausa entre pulsos"},post:"rafaga"},
   {id:"isometria",nom:"Isométrica",desc:"Holds largos y poco rebote: aguantar y respirar",peso:1,m:{hold:1.6,pul:.7,reps:.85},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:-6,nota:{hold:"Respira largo, no sueltes"}},
-  {id:"escalera",nom:"Escalera",desc:"En cada bloque la cuenta baja: 12 · 10 · 8 · 6",peso:1,m:{hold:1,pul:1,reps:1},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:2,post:"escalera",nota:{reps:"Escalera: baja la cuenta cada vuelta"}},
-  {id:"tempo",nom:"Tempo lento",desc:"Menos repeticiones y más control: 3 segundos bajando",peso:1,m:{hold:1.2,pul:.8,reps:.6},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:-8,nota:{reps:"3 s bajando · 1 s abajo · sube con fuerza"}},
-  {id:"piramide",nom:"Pirámide de holds",desc:"En cada bloque los holds suben: 10 · 20 · 30 · 40 s",peso:1,m:{hold:1,pul:1,reps:1},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:0,post:"piramide",nota:{hold:"Pirámide: cada hold dura más"}},
+  {id:"escalera",nom:"Escalera",desc:"En cada bloque la cuenta baja: 12 · 10 · 8 · 6",peso:0,m:{hold:1,pul:1,reps:1},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:2,post:"escalera",nota:{reps:"Escalera: baja la cuenta cada vuelta"}},
+  {id:"tempo",nom:"Tempo lento",desc:"Menos repeticiones y más control: 3 segundos bajando",peso:0,m:{hold:1.2,pul:.8,reps:.6},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:-8,nota:{reps:"3 s bajando · 1 s abajo · sube con fuerza"}},
+  {id:"piramide",nom:"Pirámide de holds",desc:"En cada bloque los holds suben: 10 · 20 · 30 · 40 s",peso:0,m:{hold:1,pul:1,reps:1},orden:[["up","leg","glu","abs"],["leg","up","glu","abs"]],mood:0,post:"piramide",nota:{hold:"Pirámide: cada hold dura más"}},
   {id:"foco_glu",nom:"Enfoque glúteo",desc:"Dos estaciones de glúteo y tren superior más corto",peso:.9,foco:"glu",m:{hold:1.1,pul:1.1,reps:1},orden:[["up","leg","glu","abs"]],mood:-2},
   {id:"foco_pierna",nom:"Enfoque pierna",desc:"Pierna con todas las capas y ráfaga final",peso:.9,foco:"leg",m:{hold:1.15,pul:1.2,reps:1},orden:[["leg","up","glu","abs"],["up","leg","glu","abs"]],mood:2,post:"rafaga"},
   {id:"foco_brazos",nom:"Enfoque tren superior",desc:"Dos tríos de brazos y espalda: más mancuernas",peso:.9,foco:"up",m:{hold:1,pul:1,reps:1.1},orden:[["up","leg","glu","abs"]],mood:2}
@@ -18,12 +18,13 @@ const TEMAS_SCULPT=[
 const TEMAS_FUERZA=[
   {id:"clasica",nom:"Clásica",desc:"Principal pesado, secundario y accesorios",peso:1.3},
   {id:"piramide",nom:"Pirámide",desc:"El principal baja repeticiones y sube la carga: 10 · 8 · 6 · 5",peso:1},
-  {id:"tempo",nom:"Tempo y control",desc:"Bajas en 4 segundos: menos repeticiones, más tensión",peso:1},
-  {id:"densidad",nom:"Densidad",desc:"Descansos cortos y casi todo en biseries",peso:1},
-  {id:"volumen",nom:"Volumen",desc:"Una serie más y más repeticiones: bombeo",peso:1},
-  {id:"cluster",nom:"Fuerza 5×5",desc:"Principal 5 × 5 con descanso largo y pocos accesorios",peso:.9}
+  {id:"tempo",nom:"Tempo y control",desc:"Bajas en 4 segundos: menos repeticiones, más tensión",peso:0},
+  {id:"densidad",nom:"Densidad",desc:"Descansos cortos y casi todo en biseries",peso:0},
+  {id:"volumen",nom:"Volumen",desc:"Una serie más y más repeticiones: bombeo",peso:0},
+  {id:"cluster",nom:"Fuerza 5×5",desc:"Principal 5 × 5 con descanso largo y pocos accesorios",peso:0}
 ];
 let FZ_TEMA=null;   // tema de la clase de Fuerza que se está armando
+/* peso 0 = solo si tú lo eliges: esos temas cambian las series y cuentas de tu formato, así que nunca salen solos */
 const temaLista=m=>m==="fuerza"?TEMAS_FUERZA:TEMAS_SCULPT;
 const temaPorId=(m,id)=>temaLista(m).find(t=>t.id===id)||temaLista(m)[0];
 const temaDe=r=>r&&r.metodo!=="barre"?temaPorId(r.metodo,r.tema):null;
@@ -32,7 +33,7 @@ function temaElegir(metodo,cfg){
   const lista=temaLista(metodo); let pool=lista; if(metodo!=="fuerza"&&(cfg.modo!=="full"||(cfg.duracion&&cfg.duracion<=30))) pool=lista.filter(t=>!t.foco);   // los enfoques necesitan tiempo: no en clases de 30 min
   const pin=cfg.tema; if(pin&&pin!=="auto"){ const t=lista.find(x=>x.id===pin); if(t) return t; }
   const rec=((state.historia.temas||[]).filter(x=>x.m===metodo).map(x=>x.t));
-  const w=pool.map(t=>{ let p=t.peso||1; const i=rec.indexOf(t.id); if(i===0) p*=0.02; else if(i===1) p*=0.25; else if(i===2) p*=0.55; if(typeof fqTemaPeso==="function") p*=fqTemaPeso(metodo,t.id); return p; });
+  const w=pool.map(t=>{ let p=t.peso!=null?t.peso:1; const i=rec.indexOf(t.id); if(i===0) p*=0.02; else if(i===1) p*=0.25; else if(i===2) p*=0.55; if(typeof fqTemaPeso==="function") p*=fqTemaPeso(metodo,t.id); return p; });
   let x=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ x-=w[i]; if(x<=0) return pool[i]; } return pool[0];
 }
 function temaRegistrar(r){
@@ -62,10 +63,11 @@ function temaPostSculpt(r){
   r.sections.forEach(S=>{
     if(S.kind!=="work") return; const libres=S.slots.filter(s=>s.q&&!s.q.fijo);
     if(T.post==="escalera"){
-      const reps=libres.filter(s=>s.q.t==="reps"&&!s.q.por), f=[1.5,1.25,1,.75]; reps.forEach((s,i)=>{ s.q.n=Math.max(4,Math.round(base*f[Math.min(i,f.length-1)])); });
+      const reps=libres.filter(s=>s.q.t==="reps"&&!s.q.por&&s.side!=="B"), f=[1.5,1.25,1,.75]; reps.forEach((s,i)=>{ s.q.n=Math.max(4,Math.round(base*f[Math.min(i,f.length-1)])); });
       libres.filter(s=>s.q.t==="pulsos").forEach((s,i)=>{ s.q.n=Math.max(15,35-5*i); });
     }
     if(T.post==="piramide") libres.filter(s=>s.q.t==="hold").forEach((s,i)=>{ s.q.s=Math.min(50,10+10*i); });
+    S.slots.forEach(b=>{ if(b.side!=="B"||!b.q) return; const a=S.slots.find(x=>x.side==="A"&&x.ref===b.ref); if(a&&a.q) b.q=Object.assign({},a.q); });   /* lado B siempre igual que lado A */
     if(T.nota){ const usados={}; libres.forEach(s=>{ const k=s.q.t==="pulsos"?"pulsos":s.q.t==="hold"?"hold":s.q.t==="reps"?"reps":null; if(!k||!T.nota[k]) return; usados[k]=(usados[k]||0)+1; if(usados[k]===1&&!s.nota) s.nota=T.nota[k]; }); }
     if(T.post==="rafaga"&&S.bk==="leg"&&!(EST_ANCHORS[S.anchor]&&EST_ANCHORS[S.anchor].custom)&&!S.slots.some(s=>/Ráfaga final/.test(s.nota||""))){
       const p=S.slots.slice().reverse().find(s=>s.q&&s.q.t==="pulsos"); if(p){ const x=Object.assign({},p,{uid:uid(),q:Object.assign({},p.q,{n:Math.max(15,Math.round(p.q.n*0.6)),fijo:false}),nota:"Ráfaga final: sin pausa"}); const i=S.slots.findIndex(s=>byId[s.ref].layer==="falla"); S.slots.splice(i<0?S.slots.length:i,0,x); }

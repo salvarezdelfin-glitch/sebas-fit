@@ -78,7 +78,7 @@ function mjSugerencia(ref,rep){
     if(cambia) FZ_DIF[dif]=FZ_DIF_ESTUDIO[dif];
     let r; try{ r=g2(cfg); } finally{ if(cambia) FZ_DIF[dif]=antes; }
     r.sections.filter(S=>S.kind==="work").forEach(S=>S.slots.forEach(s=>{
-      if(estudio&&FZ_TECNICA[dif]&&s.rol){ const tx=s.tempo?FZ_TECNICA[dif][s.rol].replace(/^Tempo 3-1-1( · )?/,""):FZ_TECNICA[dif][s.rol]; if(tx) s.nota=(s.nota?s.nota+" · ":"")+tx; if(s.rol==="P"&&!s.tempo) s.tempo="3-1-1"; }   /* si el tema ya puso su tempo (4-1-1), se respeta */
+      if(estudio&&FZ_TECNICA[dif]&&s.rol){ const tx=s.tempo?FZ_TECNICA[dif][s.rol].replace(/^Tempo 3-1-1( \(baja en 3 s\))?( · )?/,""):FZ_TECNICA[dif][s.rol]; if(tx) s.nota=(s.nota?s.nota+" · ":"")+tx; if(s.rol==="P"&&!s.tempo) s.tempo="3-1-1"; }   /* si el tema ya puso su tempo (4-1-1), se respeta */
       if(!estudio&&s.rol==="P"&&(dif==="pesada"||dif==="muypesada")) s.nota=(s.nota?s.nota+" · ":"")+(dif==="muypesada"?"≈ 85–90 % de tu máximo, deja 1 en reserva":"≈ 80 % de tu máximo, deja 2 en reserva");
       if(s.rol==="P"){ const sg=mjSugerencia(s.ref,s.rep); if(sg){ s.nota=(s.nota?s.nota+" · ":"")+sg.txt; s.sugKg=sg.kg; } }
     }));
@@ -444,3 +444,13 @@ function mjFlujoFuerza(r){
   generate=function(cfg){ const r=gen(cfg); try{ if(r&&r.metodo==="sculpt") mjFlujoSculpt(r); else if(r&&r.metodo==="fuerza") mjFlujoFuerza(r); }catch(e){ console.warn("flujo",e); } return r; };
 })();
 if(byId.st_r_wallsit) byId.st_r_wallsit.f=0;   /* la sentadilla en pared es de pie: solo sale de reto si la clase termina de pie */
+
+/* ---------- 12. que lo escrito coincida con la clase ---------- */
+(function(){
+  const gen=generate;
+  generate=function(cfg){ const r=gen(cfg); if(!r||r.metodo!=="fuerza"||!r.v2) return r;
+    const work=r.sections.filter(S=>S.kind==="work");
+    work.forEach(S=>S.slots.forEach(s=>{ if(fSlot(s,r).seg){ s.tempo=null; s.nota=(s.nota||"").split(" · ").filter(x=>!/Pausa de 2 s|casi el fallo|1 y ¼|al fallo|descendente|reserva|Tempo|rest-pause|Baja en/i.test(x)).join(" · "); } }));
+    const p=work.flatMap(S=>S.slots).find(s=>s.rol==="P"); if(p){ const f=fSlot(p,r); r.series=f.sets; r.rango=f.rep; }
+    return r; };
+})();
