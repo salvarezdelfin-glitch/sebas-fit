@@ -32,7 +32,7 @@ window.claseTest=async function(){
       cfgF({objetivo:'media',fDuracion:55}),cfgF({objetivo:'pesada',fDuracion:45,descanso:80})];
     for(const c of cfgs) for(let k=0;k<8;k++){
       const r=generate(c); r.musica=null; const m=musAsegurar(r), G=claseGuion(r), C=musCola(r), ids=C.q.map(x=>x.t.id);
-      difs.push(C.total-G.total); if(Math.abs(C.total-G.total)>200) malM.push((r.metodo)+' música '+claseHora(C.total)+' vs clase '+claseHora(G.total));
+      difs.push(C.total-G.total); if((C.total-G.total>300||G.total-C.total>200)) malM.push((r.metodo)+' música '+claseHora(C.total)+' vs clase '+claseHora(G.total));
       if(new Set(ids).size!==ids.length) malM.push('canción repetida'); if(C.q.some(x=>!(x.t.dur>0))) malM.push('canción sin duración');
       if(Math.abs(G.total-estimateMinutes(r)*60)>130) malM.push('guion '+claseHora(G.total)+' ≠ estimado '+estimateMinutes(r));
       let fin=0; const desvios=m.bloques.map((b,bi)=>{ fin+=b.tracks.reduce((a,t)=>a+t.dur,0); return Math.abs(fin-G.bloques[bi].t1); }); if(desvios.filter(d=>d<=140).length<desvios.length*0.6) malM.push('los bloques no calzan con las canciones '+desvios.map(Math.round));

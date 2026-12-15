@@ -272,7 +272,7 @@ function musScore(t,mood,estilo,usados,recent){
   const tier=mood.e||musTier(lo,hi); let s=6-d*0.3-Math.abs(t.e-tier)*0.9;
   if(mood.cierre){ if(t.tag!=="c"&&!t.usr) return -99; s+=2; } else if(t.tag==="c") return -99;
   const E=MUS_ESTILOS[estilo]||MUS_ESTILOS.mix;
-  if(estilo!=="sorp"&&(musGusto(t.artist)||t.usr)) s+=t.usr?3:(estilo==="mix"?2:0.8); /* si eliges un estilo, el estilo manda; tus artistas pesan menos */ else if(estilo==="sorp"&&musGusto(t.artist)) s-=1.5;
+  if(estilo!=="sorp"&&(musGusto(t.artist)||t.usr)) s+=t.usr?3:(estilo==="mix"?2.8:0.8); /* si eliges un estilo, el estilo manda; tus artistas pesan menos */ else if(estilo==="sorp"&&musGusto(t.artist)) s-=1.5;
   s+=(E.w[t.tag]||0)*0.9;
   if(usados.has(t.id)) return -99;
   s-=(recent[t.id]||0)*1.6;
@@ -288,8 +288,9 @@ function musArmar(r,estilo){
     if(S.kind==="cool") mood.cierre=true;
     mood.clase=r.metodo; mood.pos=(G.bloques[bi].t0+G.bloques[bi].t1)/2/G.total;   /* en qué momento de la clase cae: tus canciones van donde tú las pones */
     if(S.bk==="cierre") mood.cierre=true;
+    const reto=S.bk==="reto"; if(reto) mood.e=5;   /* el minuto más duro siempre lleva su canción, y de las que levantan */
     const rank=pool.map(t=>({t,s:musScore(t,mood,estilo,usados,recent)-(porArtista[t.artist]||0)*2.5})).filter(x=>x.s>-50&&(porArtista[x.t.artist]||0)<2).sort((a,b)=>b.s-a.s);
-    const tracks=musElegirSet(rank,mood.cierre?Math.max(need,150):need); tracks.forEach(t=>{ usados.add(t.id); fin+=t.dur; porArtista[t.artist]=(porArtista[t.artist]||0)+1; });
+    const tracks=musElegirSet(rank,mood.cierre?Math.max(need,150):need); if(reto&&!tracks.length){ const x=rank.find(x=>x.t.e>=5)||rank[0]; if(x) tracks.push(x.t); } tracks.forEach(t=>{ usados.add(t.id); fin+=t.dur; porArtista[t.artist]=(porArtista[t.artist]||0)+1; });
     if(!mood.cierre&&S.kind!=="finisher") tracks.sort((a,b)=>(a.bpm||(mood.lo+mood.hi)/2)-(b.bpm||(mood.lo+mood.hi)/2));   // dentro del bloque, de menos a más
     return {secId:S.id,nom:S.nom.replace(/^Bloque \d+ · /,""),lo:mood.lo,hi:mood.hi,en:mood.en,seg:Math.round(G.bloques[bi].dur),tracks:tracks.map(t=>Object.assign({},t))};
   });

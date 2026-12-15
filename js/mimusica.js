@@ -57,7 +57,9 @@ let MM_CACHE=null;
 function mmTracks(){
   const D=mmDatos(); if(!D) return []; if(MM_CACHE&&MM_CACHE.f===D) return MM_CACHE.t;
   const cat=new Map(MUS_CAT.map(t=>[mmClave(t.artist,t.title),t])), tagArt=new Map(MUS_CAT.map(t=>[mmNorm(t.artist.split(/,| & /)[0]),t.tag]));
-  const t=D.t.map(x=>{ const c=cat.get(mmClave(x[1],x[2]))||null; return {id:"s"+x[0],artist:x[1],title:x[2],dur:x[3],url:"https://open.spotify.com/track/"+x[0],usr:1,mi:1,gusta:x[4],top:x[5],cl:x[6],bpm:c?c.bpm:0,e:c?c.e:0,tag:c?c.tag:(tagArt.get(mmNorm(x[1]))||"u"),cat0:c?c.id:null}; });
+  /* artistas que en el catálogo siempre son movidos (3 o más canciones, todas con energía alta): un Me gusta suyo sí puede entrar a clase con su ritmo típico */
+  const ritmo=new Map(), porArt={}; MUS_CAT.forEach(c=>{ const k=mmNorm(c.artist.split(/,| & /)[0]); (porArt[k]=porArt[k]||[]).push(c); }); Object.entries(porArt).forEach(([k,L])=>{ if(L.length>=3&&L.every(c=>c.e>=4&&c.tag!=="c")) ritmo.set(k,{bpm:Math.round(L.reduce((a,c)=>a+c.bpm,0)/L.length),e:4}); });
+  const t=D.t.map(x=>{ const c=cat.get(mmClave(x[1],x[2]))||null; return {id:"s"+x[0],artist:x[1],title:x[2],dur:x[3],url:"https://open.spotify.com/track/"+x[0],usr:1,mi:1,gusta:x[4],top:x[5],cl:x[6],bpm:c?c.bpm:0,e:c?c.e:0,tag:c?c.tag:(tagArt.get(mmNorm(x[1]))||"u"),cat0:c?c.id:null}; }).map(x=>{ const a=!x.bpm&&(x.gusta||x.top)&&!Object.keys(x.cl).length&&ritmo.get(mmNorm(x.artist)); return a?Object.assign(x,{bpm:a.bpm,e:a.e,aprox:1}):x; });
   MM_CACHE={f:D,t}; return t;
 }
 function musPool(){ const mias=mmTracks(), ya=new Set(mias.map(t=>t.cat0).filter(Boolean)); return musUsuario().concat(mias,MUS_CAT.filter(t=>!ya.has(t.id))); }
@@ -72,11 +74,16 @@ function mmPuntos(t,mood,estilo,usados,recent){
   let s=5;
   if(u){ s+=o?4:1; s+=Math.min(2,(u[0]-1)*0.7); if(mood.pos!=null) s-=Math.abs(u[1]-mood.pos)*5; }
   if(t.bpm){ const d=t.bpm>=mood.lo&&t.bpm<=mood.hi?0:Math.min(Math.abs(t.bpm-mood.lo),Math.abs(t.bpm-mood.hi)); if(!u&&d>16) return -99; s-=Math.min(3,d*(u?0.06:0.3)); }
-  s+=(t.gusta?1:0)+(t.top?1:0)-(recent[t.id]||0)*1.6;
+  s+=(t.gusta?1:0)+(t.top?1:0)-(t.aprox?0.8:0)+(mood.e===5&&t.e>=5?1.5:0)-(recent[t.id]||0)*1.6;
   const E=MUS_ESTILOS[estilo]; if(estilo!=="mix"&&estilo!=="hx"&&E) s+=E.w[t.tag]?E.w[t.tag]*0.9:-4;
   return s+Math.random()*1.3;
 }
 (function(){ const ms=musScore; musScore=function(t,mood,estilo,usados,recent){ return t.mi?mmPuntos(t,mood,estilo,usados,recent):ms(t,mood,estilo,usados,recent); }; })();
+
+/* los artistas que más guardas y más escuchas también cuentan como tus favoritos */
+let MM_FAV=null;
+function mmFavoritos(){ const D=mmDatos(); if(!D) return new Set(); if(MM_FAV&&MM_FAV.f===D) return MM_FAV.s; const c={}; D.t.forEach(x=>{ const k=mmNorm(x[1]); c[k]=(c[k]||0)+(x[4]?1:0)+(x[5]?2:0)+Object.values(x[6]).reduce((a,o)=>a+o[0],0); }); const s=new Set(Object.entries(c).filter(x=>x[1]>=4).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[0])); MM_FAV={f:D,s}; return s; }
+(function(){ const mg=musGusto; musGusto=function(a){ return mg(a)||mmFavoritos().has(mmNorm(String(a).split(/,| & /)[0])); }; })();
 
 /* ---------- lo que aprendí de ti ---------- */
 function mmTop(lista,n){ const c={}; lista.forEach(t=>{ c[t.artist]=(c[t.artist]||0)+1; }); return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]); }
