@@ -62,6 +62,17 @@ function migrate(p){
 const ID_ARRAYS=[["clases","schedule"],["clases","payinfo"],["clases","entries"],["clases","cobros"],
   ["pt","clientes"],["pt","programas"],["pt","sesiones"],["pt","medidas"],["pt","paquetes"],["pt","pagos"],["pt","cardios"],["pt","revisiones"],
   ["cot","cotizaciones"],["yo","carreras"],["yo","pesas"],["yo","pesos"],["fin","tx"],["fin","debts"],["sf","saved"],["sf","programas"],["sf","historial"],["sf","playlists"],["sf","musiclib"]];
+/* conexión y análisis de Spotify: se queda el más reciente, venga del equipo que venga */
+function mergeSpotify(from,to){
+  const a=(from&&from.sf)||{}, b=to.sf=to.sf||{}, pa=a.spotify, pb=b.spotify;
+  if(pa){ const ta=pa.t||0, tb=(pb&&pb.t)||0; if(!pb||ta>tb||(ta===tb&&pa.refresh&&!pb.refresh)) b.spotify=clone(pa); }
+  const x=m=>m?(m.ts||Date.parse(m.f)||0):-1; if(x(a.mimus)>x(b.mimus)) b.mimus=clone(a.mimus);
+}
+/* otro equipo guardó mientras esta app estaba abierta: se agrega lo suyo aquí mismo, sin cambiar lo que ya tienes en pantalla */
+function mergeVivo(data,otro){
+  ID_ARRAYS.forEach(([a,b])=>{ const A=(otro[a]||{})[b]; if(!Array.isArray(A)) return; data[a]=data[a]||{}; const B=data[a][b]; if(!Array.isArray(B)){ data[a][b]=clone(A); return; } const ids=new Set(B.map(x=>x&&x.id)); A.forEach(x=>{ if(x&&x.id&&!ids.has(x.id)) B.push(clone(x)); }); });
+  mergeSpotify(otro,data);
+}
 /* "newer" gana en conflictos; lo que solo existe en "older" se conserva */
 function mergeData(older,newer){
   const out=clone(newer);
@@ -74,6 +85,7 @@ function mergeData(older,newer){
   });
   const ga=(older.sf||{}).gustos, gb=(out.sf=out.sf||{}).gustos;
   if(Array.isArray(ga)){ if(!Array.isArray(gb)) out.sf.gustos=clone(ga); else ga.forEach(g=>{ if(!gb.some(x=>String(x).toLowerCase()===String(g).toLowerCase())) gb.push(g); }); }
+  mergeSpotify(older,out);
   if(out.cot&&older.cot&&!out.cot.precios&&older.cot.precios) out.cot.precios=clone(older.cot.precios);
   if(older.fin&&older.fin.freelance){ out.fin=out.fin||{cfg:{},tx:[],debts:[]}; if(!out.fin.freelance||(out.fin.freelance.ts||"")<(older.fin.freelance.ts||"")) out.fin.freelance=clone(older.fin.freelance); }
   if(older.fin&&older.fin.cfg&&Object.keys(older.fin.cfg).length){ out.fin=out.fin||{cfg:{},tx:[],debts:[]}; if(!out.fin.cfg||!Object.keys(out.fin.cfg).length) out.fin.cfg=clone(older.fin.cfg); }
@@ -152,7 +164,10 @@ async function pushCloud(){
   const txt=lsGet(VK.LOCAL); if(!txt||!Vault.secret) return;
   setSync("busy","☁ subiendo…");
   try{
-    const blob=JSON.parse(txt);
+    let blob=JSON.parse(txt);
+    const nube=await rpc("clases_vault_get",{p_vault:CLOUD_VAULT},15000), sync=lsGet(VK.SYNCED)||"";
+    if(nube&&nube.ct&&nube.salt===Vault.meta.salt&&nube.savedAt&&nube.savedAt>sync&&nube.savedAt!==blob.savedAt){
+      mergeVivo(Vault.data,migrate(await openBlob(Vault.key,nube))); Vault.data.savedAt=nowISO(); blob=await sealPayload(Vault.key,Vault.meta,Vault.data); lsSet(VK.LOCAL,JSON.stringify(blob)); }
     await rpc("clases_vault_put",{p_vault:CLOUD_VAULT,p_blob:blob,p_secret:Vault.secret},20000);
     lsDel(VK.PENDING); lsSet(VK.SYNCED,blob.savedAt||"");
     const d=new Date(); setSync("ok","☁ guardado "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"));

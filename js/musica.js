@@ -374,7 +374,7 @@ function musClick(a,t){
   if(a==="mu-crear-spotify"){ musCrearEnSpotify(r); return true; }
   if(a==="mu-spot-conectar"){ const inp=document.getElementById("mu-cid"), crudo=((inp?inp.value:musSpotEstado().clientId)||"").trim(), hallado=crudo.match(/[0-9a-f]{32}/i), id=hallado?hallado[0].toLowerCase():crudo; if(!crudo){ toast("Pega tu Client ID"); return true; } if(!/^[0-9a-f]{32}$/i.test(id)){ toast("Eso no es el Client ID: búscalo en Settings de tu app en developer.spotify.com (32 letras y números, sin prefijo)"); return true; }
     (Vault.data.sf.spotify=Vault.data.sf.spotify||{}).clientId=id; touch(); musSpotAuth(); return true; }
-  if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; delete (Vault.data.sf.spotify||{}).refresh; touch(); render(); toast("Spotify desconectado"); return true; }
+  if(a==="mu-spot-desconectar"){ lsDel("sbf_spot_tok"); delete (Vault.data.sf.spotify||{}).clientId; delete (Vault.data.sf.spotify||{}).refresh; (Vault.data.sf.spotify=Vault.data.sf.spotify||{}).t=Date.now(); touch(); render(); toast("Spotify desconectado"); return true; }
   return false;
 }
 
@@ -410,7 +410,7 @@ async function musSpotRetorno(){
     toast("Spotify conectado ✔"); if(p.pend){ state.screen="playlists"; setTimeout(mmAnalizar,300); } return true;
   }catch(e){ toast("Spotify: "+e.message); return false; }
 }
-function musGuardarTok(j){ if(j.scope){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.scope=j.scope; touch(); } lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); if(j.refresh_token){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.refresh=j.refresh_token; touch(); } }
+function musGuardarTok(j){ if(j.scope){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.scope=j.scope; touch(); } lsSet("sbf_spot_tok",JSON.stringify({access:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000})); if(j.refresh_token){ Vault.data.sf.spotify=Vault.data.sf.spotify||{}; Vault.data.sf.spotify.refresh=j.refresh_token; Vault.data.sf.spotify.t=Date.now(); touch(); } }
 /* renueva solo la sesión con la llave guardada (sincronizada y cifrada en tu bóveda): no hay que volver a conectar */
 async function musRenovar(){
   const sp=(Vault.data&&Vault.data.sf.spotify)||{}; if(!sp.refresh||!sp.clientId) return null;

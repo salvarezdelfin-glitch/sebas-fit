@@ -45,7 +45,7 @@ async function mmAnalizar(){
     /* se guardan primero las de tus clases; de Me gusta, hasta 1500 en total */
     const peso=t=>Object.values(t[6]).reduce((a,o)=>a+o[0]*10,0)+t[5]*5+t[4], lista=[...T.values()].sort((a,b)=>peso(b)-peso(a)).slice(0,1500);
     if(!lista.length) throw new Error("no encontré canciones");
-    Vault.data.sf.mimus={f:todayStr(),liked:lk.length,pl,t:lista}; touch(); MM_CACHE=null;
+    Vault.data.sf.mimus={f:todayStr(),ts:Date.now(),liked:lk.length,pl,t:lista}; touch(); MM_CACHE=null;
     const r=state.routine; if(r&&r.musica) delete r.musica;
     toast("Listo: ya conozco tu música"+(fallas.length?" · no pude leer: "+fallas.slice(0,3).join(", "):""));
   }catch(e){ toast("Spotify: "+e.message); }
