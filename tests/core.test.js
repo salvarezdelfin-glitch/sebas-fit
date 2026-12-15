@@ -46,7 +46,7 @@ let fails=0; const ok=(c,m)=>{ if(!c){fails++;console.log('FALLA:',m);} else con
   ok(D.clases.rates.SOHO===400&&D.clases.schedule.length===1&&D.clases.payinfo.length===1,'migró tarifas, horario y pagos');
   ok(res.imported&&D.sf.saved.length===1&&D.sf.gustos.includes('Karol G'),'importó rutinas/gustos de la app vieja (localStorage)');
   ok(JSON.parse(e1.store['sbf_vault_v2']).z===1,'guarda comprimido (z=1)');
-  ok(cloud.versions.length===2&&cloud.versions[1].blob.v===2,'subió versión v2 a la nube con el secreto de siempre');
+  await new Promise(r=>setTimeout(r,300)); ok(cloud.versions.length===2&&cloud.versions[1].blob.v===2,'subió versión v2 a la nube con el secreto de siempre');
   ok(!!e1.store['sbf_key_v2'],'recordar guardó la llave');
   ok(e1.x.LS.get('sf_gustos',[]).length===2,'LS shim lee desde la bóveda');
   e1.x.LS.set('sf_saved',[{id:'r1'},{id:'r2'}]); await e1.x.saveLocal();
